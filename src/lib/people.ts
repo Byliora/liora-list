@@ -199,3 +199,31 @@ export function linkedinUrl(v: string): string {
   if (/linkedin\.com\//i.test(t)) return /^https?:\/\//i.test(t) ? t : `https://${t.replace(/^\/+/, "")}`;
   return `https://www.linkedin.com/in/${encodeURIComponent(t.replace(/^@/, ""))}/`;
 }
+
+/** Western star sign from a full date of birth ("YYYY-MM-DD"). Needs the day, so year-only gives nothing. */
+const ZODIAC: { name: string; symbol: string; from: [number, number] }[] = [
+  { name: "Capricorn", symbol: "♑", from: [1, 1] },
+  { name: "Aquarius", symbol: "♒", from: [1, 20] },
+  { name: "Pisces", symbol: "♓", from: [2, 19] },
+  { name: "Aries", symbol: "♈", from: [3, 21] },
+  { name: "Taurus", symbol: "♉", from: [4, 20] },
+  { name: "Gemini", symbol: "♊", from: [5, 21] },
+  { name: "Cancer", symbol: "♋", from: [6, 21] },
+  { name: "Leo", symbol: "♌", from: [7, 23] },
+  { name: "Virgo", symbol: "♍", from: [8, 23] },
+  { name: "Libra", symbol: "♎", from: [9, 23] },
+  { name: "Scorpio", symbol: "♏", from: [10, 23] },
+  { name: "Sagittarius", symbol: "♐", from: [11, 22] },
+  { name: "Capricorn", symbol: "♑", from: [12, 22] },
+];
+
+export function zodiacOf(dob: string | null | undefined): { name: string; symbol: string } | null {
+  const m = dob?.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const month = Number(m[1]);
+  const day = Number(m[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  let sign = ZODIAC[0];
+  for (const z of ZODIAC) if (month > z.from[0] || (month === z.from[0] && day >= z.from[1])) sign = z;
+  return { name: sign.name, symbol: sign.symbol };
+}

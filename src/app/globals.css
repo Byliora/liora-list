@@ -188,3 +188,20 @@ body {
 }
 .dual-range input[type="range"]:focus-visible { outline: 3px solid var(--blush); outline-offset: 2px; border-radius: 8px; }
 .dual-range.unset { opacity: 0.45; }
+
+/* Star-sign badge: a slow glow and two twinkling sparkles. */
+@keyframes zodiac-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(246, 201, 207, 0.25); }
+  50% { box-shadow: 0 0 14px 3px rgba(246, 201, 207, 0.55); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.55) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(20deg); }
+}
+.zodiac-glow { animation: zodiac-glow 3.2s ease-in-out infinite; }
+.twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+.twinkle-late { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .zodiac-glow, .twinkle { animation: none; }
+  .twinkle { opacity: 0.8; }
+}

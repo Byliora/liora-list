@@ -47,7 +47,7 @@ export function Shell({
               n.href === "/"
                 ? path === "/" || path.startsWith("/person")
                 : n.href === "/more"
-                  ? path.startsWith("/more") || path.startsWith("/mazal-tov")
+                  ? path.startsWith("/more") || path.startsWith("/mazal-tov") || path.startsWith("/submissions")
                   : path.startsWith(n.href);
             return (
               <Link

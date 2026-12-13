@@ -1,6 +1,6 @@
 // Quick checks: npm test
 import assert from "node:assert/strict";
-import { cleanInstagram, instagramUrl, linkedinUrl, ageOf, cmToFtIn, ftInToCm, heightText, phoneDigits, toCsv } from "./people";
+import { zodiacOf, cleanInstagram, instagramUrl, linkedinUrl, ageOf, cmToFtIn, ftInToCm, heightText, phoneDigits, toCsv } from "./people";
 
 const today = new Date("2026-11-16T12:00:00");
 assert.deepEqual(ageOf({ date_of_birth: "1999-11-17", birth_year: null, approx_age: null }, today), { age: 26, approx: false });
@@ -21,4 +21,13 @@ assert.equal(instagramUrl("@sarah.c"), "https://www.instagram.com/sarah.c/");
 assert.equal(linkedinUrl("sarah-cohen-123"), "https://www.linkedin.com/in/sarah-cohen-123/");
 assert.equal(linkedinUrl("linkedin.com/in/sarah"), "https://linkedin.com/in/sarah");
 assert.equal(linkedinUrl("https://uk.linkedin.com/in/sarah"), "https://uk.linkedin.com/in/sarah");
+assert.equal(zodiacOf("1999-05-02")?.name, "Taurus");
+assert.equal(zodiacOf("2000-03-21")?.name, "Aries");
+assert.equal(zodiacOf("2000-03-20")?.name, "Pisces");
+assert.equal(zodiacOf("1990-12-25")?.name, "Capricorn");
+assert.equal(zodiacOf("1990-01-19")?.name, "Capricorn");
+assert.equal(zodiacOf("1990-01-20")?.name, "Aquarius");
+assert.equal(zodiacOf("1995-07-23")?.symbol, "♌");
+assert.equal(zodiacOf(null), null);
+assert.equal(zodiacOf("1999"), null);
 console.log("all checks passed");

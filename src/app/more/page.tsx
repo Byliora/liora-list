@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Shell, signOut } from "@/components/Shell";
 import { Star } from "@/components/Star";
 import { db } from "@/lib/supabase";
 import { COUNTRIES, toCsv } from "@/lib/people";
-import { useSettings } from "@/lib/settings";
+import { formLink, useSettings } from "@/lib/settings";
 import { PERSONAL_NOTE } from "@/lib/note";
 
 function download(name: string, csv: string) {
@@ -80,6 +80,108 @@ function SettingsCard() {
           ))}
         </select>
       </label>
+      {note && (
+        <p role="status" className="text-sm text-blush">
+          {note}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function FormCard() {
+  const { settings, loaded, save } = useSettings();
+  const [pending, setPending] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [confirmNew, setConfirmNew] = useState(false);
+
+  useEffect(() => {
+    db()
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .then(({ count }) => setPending(count ?? 0));
+  }, []);
+
+  const link = settings.form_token ? formLink(settings.form_token) : "";
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setNote("Link copied.");
+    } catch {
+      setNote("Couldn't copy. Press and hold the link to copy it instead.");
+    }
+  }
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "By Liora", text: "Please fill in your details for Liora:", url: link });
+        return;
+      } catch {
+        return; // she cancelled
+      }
+    }
+    copy();
+  }
+  async function newLink() {
+    const ok = await save({ form_token: crypto.randomUUID() });
+    setConfirmNew(false);
+    setNote(ok ? "New link made. The old link no longer works." : "Couldn't make a new link. Check your signal and try again.");
+  }
+
+  return (
+    <section className="card flex flex-col gap-4 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Your By Liora form</h2>
+        <Link href="/submissions" className="flex min-h-10 items-center gap-2 rounded-full border-2 border-blush px-3 text-sm font-bold">
+          Submissions
+          {pending ? <span className="rounded-full bg-cream px-2 text-wine">{pending}</span> : null}
+        </Link>
+      </div>
+      <p className="text-sm text-cream-muted">
+        A form singles or their parents can fill in themselves. What they send waits in Submissions until you approve it. They can&apos;t see anything else.
+      </p>
+      <Toggle
+        id="form-enabled"
+        checked={settings.form_enabled}
+        onChange={async (v) => {
+          if (!loaded) return;
+          const ok = await save({ form_enabled: v });
+          setNote(ok ? (v ? "Form switched on." : "Form switched off. The link now says it's closed.") : "Couldn't save. Check your signal and try again.");
+        }}
+        label="Form switched on"
+        hint="Switch off any time; the link then shows that it's closed."
+      />
+      {settings.form_enabled && link && (
+        <div className="flex flex-col gap-2">
+          <span className="break-all rounded-lg border border-wine-line bg-wine px-3 py-2 text-sm text-cream-muted select-all">{link}</span>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn-primary" onClick={share}>
+              Share link
+            </button>
+            <button type="button" className="btn-ghost" onClick={copy}>
+              Copy link
+            </button>
+          </div>
+          {confirmNew ? (
+            <div className="flex flex-col gap-2 rounded-xl bg-cream p-3 text-wine">
+              <p className="font-semibold">Make a new link? Anyone with the old link won&apos;t be able to use it any more.</p>
+              <div className="flex gap-2">
+                <button type="button" className="min-h-11 rounded-lg bg-wine px-4 font-bold text-cream" onClick={newLink}>
+                  Make new link
+                </button>
+                <button type="button" className="min-h-11 rounded-lg border-2 border-wine px-4 font-bold" onClick={() => setConfirmNew(false)}>
+                  Keep this one
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="self-start text-sm text-cream-muted underline underline-offset-4" onClick={() => setConfirmNew(true)}>
+              Make a new link (stops the old one working)
+            </button>
+          )}
+        </div>
+      )}
       {note && (
         <p role="status" className="text-sm text-blush">
           {note}
@@ -189,6 +291,7 @@ function More() {
         <Star className="h-8 w-8 shrink-0 text-blush" />
       </Link>
 
+      <FormCard />
       <SettingsCard />
       <PasswordCard />
 

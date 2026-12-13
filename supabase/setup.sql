@@ -170,3 +170,94 @@ grant select, insert, update, delete on public.settings to authenticated;
 -- ---------------------------------------------------------------
 alter table public.people add column if not exists photo_paths text[];
 update public.people set photo_paths = array[photo_path] where photo_path is not null and photo_paths is null;
+
+-- ---------------------------------------------------------------
+-- Public "By Liora" form. Visitors can only submit; they can never read.
+-- Submissions wait in Liora's inbox until she approves or deletes them.
+-- ---------------------------------------------------------------
+alter table public.settings add column if not exists form_enabled boolean not null default false;
+alter table public.settings add column if not exists form_token uuid not null default gen_random_uuid();
+
+create table if not exists public.submissions (
+  id                 uuid primary key default gen_random_uuid(),
+  owner_id           uuid not null references auth.users(id) on delete cascade,
+  payload            jsonb not null,
+  photo_paths        text[],
+  submitted_by       text check (submitted_by in ('single','parent','other')),
+  submitter_name     text,
+  submitter_contact  text,
+  consent_at         timestamptz not null default now(),
+  created_at         timestamptz not null default now()
+);
+alter table public.submissions enable row level security;
+drop policy if exists "owner reads and deletes" on public.submissions;
+create policy "owner reads and deletes" on public.submissions
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+revoke all on public.submissions from anon;
+grant select, delete on public.submissions to authenticated;
+
+-- Is this form link switched on? (Takes text so a bad link is just "no".)
+create or replace function public.form_is_open(t text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.settings where form_token::text = t and form_enabled)
+$$;
+revoke all on function public.form_is_open(text) from public;
+grant execute on function public.form_is_open(text) to anon, authenticated;
+
+-- The only way in from outside: checks the link, the size, the names, the
+-- photo folders and a rate limit, then files the submission for Liora.
+create or replace function public.submit_profile(
+  t text, p jsonb, photos text[], by_who text, by_name text, by_contact text
+) returns void language plpgsql security definer set search_path = public as $$
+declare
+  owner uuid;
+begin
+  select owner_id into owner from public.settings where form_token::text = t and form_enabled;
+  if owner is null then raise exception 'This form is not open'; end if;
+  if length(p::text) > 20000 then raise exception 'Too long'; end if;
+  if coalesce(trim(p->>'first_name'), '') = '' or coalesce(trim(p->>'surname'), '') = '' then
+    raise exception 'First name and surname are needed';
+  end if;
+  if by_who is not null and by_who not in ('single','parent','other') then raise exception 'Bad value'; end if;
+  if (select count(*) from public.submissions where owner_id = owner and created_at > now() - interval '1 hour') >= 20 then
+    raise exception 'Too many submissions right now. Please try again later.';
+  end if;
+  if photos is not null and (
+    coalesce(array_length(photos, 1), 0) > 6
+    or exists (select 1 from unnest(photos) x where x not like t || '/%')
+  ) then
+    raise exception 'Bad photos';
+  end if;
+  insert into public.submissions (owner_id, payload, photo_paths, submitted_by, submitter_name, submitter_contact)
+  values (owner, p, photos, by_who, left(by_name, 200), left(by_contact, 200));
+end $$;
+revoke all on function public.submit_profile(text, jsonb, text[], text, text, text) from public;
+grant execute on function public.submit_profile(text, jsonb, text[], text, text, text) to anon, authenticated;
+
+-- Photos sent with the form: anyone with an open link may add (never read);
+-- Liora may read and delete the ones attached to her submissions.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('submissions', 'submissions', false, 5242880, array['image/jpeg'])
+on conflict (id) do update
+  set public = false, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "form photos upload" on storage.objects;
+create policy "form photos upload" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'submissions' and public.form_is_open((storage.foldername(name))[1]));
+
+drop policy if exists "form photos owner" on storage.objects;
+create policy "form photos owner" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'submissions' and exists (
+    select 1 from public.submissions s where s.owner_id = auth.uid() and name = any (s.photo_paths)
+  ));
+
+drop policy if exists "form photos owner delete" on storage.objects;
+create policy "form photos owner delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'submissions' and exists (
+    select 1 from public.submissions s where s.owner_id = auth.uid() and name = any (s.photo_paths)
+  ));

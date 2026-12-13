@@ -1,0 +1,294 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { AuthGate } from "@/components/AuthGate";
+import { Shell } from "@/components/Shell";
+import { ZodiacBadge } from "@/components/ZodiacBadge";
+import { db } from "@/lib/supabase";
+import { KOSHER_LABELS, RELIGIOUS_LABELS, ageText, communityText, fullName, heightText } from "@/lib/people";
+
+type Submission = {
+  id: string;
+  payload: Record<string, unknown>;
+  photo_paths: string[] | null;
+  submitted_by: "single" | "parent" | "other" | null;
+  submitter_name: string | null;
+  submitter_contact: string | null;
+  consent_at: string;
+  created_at: string;
+};
+
+/** The only fields copied from a form into a profile. */
+const ALLOWED = [
+  "first_name", "surname", "gender", "date_of_birth", "birth_year", "height_cm", "country", "city", "area",
+  "religious_level", "kosher_level", "community", "phone", "email", "instagram", "linkedin", "contact_who",
+  "contact_name", "contact_phone", "contact_email", "description", "looking_for", "pref_age_min", "pref_age_max",
+  "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
+] as const;
+
+const BY: Record<string, string> = { single: "the single", parent: "a parent", other: "someone else" };
+
+function s(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v : null;
+}
+
+function Inbox() {
+  const [items, setItems] = useState<Submission[] | null>(null);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [dupe, setDupe] = useState<{ id: string; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string; personId?: string } | null>(null);
+
+  async function load() {
+    const { data, error } = await db().from("submissions").select("*").order("created_at", { ascending: false });
+    if (error) {
+      setNotice({ ok: false, text: "Couldn't load submissions. Check your signal and reload the page." });
+      setItems([]);
+      return;
+    }
+    const list = (data as Submission[]) ?? [];
+    setItems(list);
+    const paths = list.flatMap((x) => x.photo_paths ?? []);
+    if (paths.length) {
+      const { data: signed } = await db().storage.from("submissions").createSignedUrls(paths, 600);
+      const map: Record<string, string> = {};
+      signed?.forEach((x) => {
+        if (x.path && x.signedUrl) map[x.path] = x.signedUrl;
+      });
+      setThumbs(map);
+    }
+  }
+  useEffect(() => {
+    load(); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
+
+  async function removeSubmission(sub: Submission) {
+    if (sub.photo_paths?.length) await db().storage.from("submissions").remove(sub.photo_paths);
+    const { error } = await db().from("submissions").delete().eq("id", sub.id);
+    if (error) throw error;
+  }
+
+  async function approve(sub: Submission, force = false) {
+    setNotice(null);
+    const p = sub.payload;
+    const first = s(p.first_name) ?? "";
+    const last = s(p.surname) ?? "";
+    if (!force) {
+      const { data: same } = await db().from("people").select("id").ilike("first_name", first).ilike("surname", last);
+      if (same?.length) {
+        setDupe({ id: sub.id, text: `${first} ${last} is already in your list. Add them again anyway?` });
+        return;
+      }
+    }
+    setDupe(null);
+    setBusy(sub.id);
+    try {
+      const person: Record<string, unknown> = { status: "Available" };
+      for (const k of ALLOWED) if (p[k] !== undefined && p[k] !== "") person[k] = p[k];
+      person.first_name = first.trim();
+      person.surname = last.trim();
+      if (person.gender !== "male" && person.gender !== "female") delete person.gender;
+      const { data: created, error } = await db().from("people").insert(person).select("id").single();
+      if (error) throw error;
+
+      // Move the photos into her private photos, main first.
+      if (sub.photo_paths?.length) {
+        const { data: u } = await db().auth.getUser();
+        const paths: string[] = [];
+        for (const [i, from] of sub.photo_paths.entries()) {
+          const { data: file, error: dlErr } = await db().storage.from("submissions").download(from);
+          if (dlErr || !file) continue;
+          const to = `${u.user?.id}/${created.id}-${crypto.randomUUID()}-${i}.jpg`;
+          const { error: upErr } = await db().storage.from("photos").upload(to, file, { contentType: "image/jpeg" });
+          if (!upErr) paths.push(to);
+        }
+        if (paths.length) await db().from("people").update({ photo_paths: paths, photo_path: paths[0] }).eq("id", created.id);
+      }
+      await removeSubmission(sub);
+      setNotice({ ok: true, text: `${first} ${last} added to your list.`, personId: created.id });
+      await load();
+    } catch (err) {
+      const detail = err && typeof err === "object" && "message" in err ? ` (Details: ${String((err as { message: unknown }).message)})` : "";
+      setNotice({ ok: false, text: `Couldn't add them. Check your signal and try again.${detail}` });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function del(sub: Submission) {
+    setBusy(sub.id);
+    try {
+      await removeSubmission(sub);
+      setConfirmDelete(null);
+      setNotice({ ok: true, text: "Submission deleted." });
+      await load();
+    } catch {
+      setNotice({ ok: false, text: "Couldn't delete it. Check your signal and try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Shell title="Submissions" back={{ href: "/more", label: "More" }}>
+      <p className="text-cream-muted">Forms sent in through your By Liora link. Nothing joins your list until you approve it.</p>
+      {notice && (
+        <p role={notice.ok ? "status" : "alert"} className={notice.ok ? "font-semibold text-blush" : "rounded-lg bg-cream px-3 py-2 font-semibold text-wine"}>
+          {notice.text}{" "}
+          {notice.personId && (
+            <Link href={`/person?id=${notice.personId}`} className="underline underline-offset-4">
+              Open their profile
+            </Link>
+          )}
+        </p>
+      )}
+      {!items && <p className="text-cream-muted">Loading…</p>}
+      {items && items.length === 0 && (
+        <div className="card flex flex-col gap-2 p-5">
+          <p className="font-display text-2xl italic text-blush">No new submissions</p>
+          <p className="text-cream-muted">When someone fills in your form, they&apos;ll appear here for you to check.</p>
+        </div>
+      )}
+      <ul className="flex flex-col gap-3">
+        {(items ?? []).map((sub) => {
+          const p = sub.payload;
+          const person = {
+            first_name: s(p.first_name) ?? "",
+            surname: s(p.surname) ?? "",
+            date_of_birth: s(p.date_of_birth),
+            birth_year: typeof p.birth_year === "number" ? p.birth_year : null,
+            approx_age: null,
+          };
+          const isOpen = openId === sub.id;
+          const rows: [string, string | null][] = [
+            ["Age", ageText(person) || null],
+            ["Gender", p.gender === "male" ? "Male" : p.gender === "female" ? "Female" : null],
+            ["Height", typeof p.height_cm === "number" ? heightText(p.height_cm) : null],
+            ["Lives in", [s(p.area), s(p.city), s(p.country)].filter(Boolean).join(", ") || null],
+            ["Religious level", typeof p.religious_level === "number" ? RELIGIOUS_LABELS[p.religious_level] : null],
+            ["Kosher", typeof p.kosher_level === "number" ? KOSHER_LABELS[p.kosher_level] : null],
+            ["Type", communityText(Array.isArray(p.community) ? (p.community as string[]) : null) || null],
+            ["Phone", s(p.phone)],
+            ["Email", s(p.email)],
+            ["Contact", [s(p.contact_who), s(p.contact_name), s(p.contact_phone), s(p.contact_email)].filter(Boolean).join(" · ") || null],
+            ["Instagram", s(p.instagram) ? `@${s(p.instagram)}` : null],
+            ["LinkedIn", s(p.linkedin)],
+            ["About", s(p.description)],
+            ["Looking for", s(p.looking_for)],
+          ];
+          return (
+            <li key={sub.id} className="card flex flex-col gap-3 p-4">
+              <button type="button" onClick={() => setOpenId(isOpen ? null : sub.id)} className="flex items-center gap-3 text-left" aria-expanded={isOpen}>
+                {sub.photo_paths?.[0] && thumbs[sub.photo_paths[0]] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={thumbs[sub.photo_paths[0]]} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                ) : (
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-cream text-lg font-bold text-wine">
+                    {person.first_name[0]}
+                    {person.surname[0]}
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-lg font-bold">{fullName(person)}</span>
+                    <ZodiacBadge dob={person.date_of_birth} />
+                  </span>
+                  <span className="truncate text-sm text-cream-muted">{[ageText(person), s(p.city) ?? s(p.country)].filter(Boolean).join(" · ")}</span>
+                  <span className="text-xs text-cream-muted">
+                    Sent by {BY[sub.submitted_by ?? ""] ?? "someone"}
+                    {sub.submitter_name ? ` (${sub.submitter_name})` : ""} ·{" "}
+                    {new Date(sub.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </span>
+                </span>
+                <span aria-hidden="true" className={`text-cream-muted transition ${isOpen ? "rotate-180" : ""}`}>⌄</span>
+              </button>
+
+              {isOpen && (
+                <div className="flex flex-col gap-3">
+                  {sub.photo_paths && sub.photo_paths.length > 1 && (
+                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
+                      {sub.photo_paths.map((ph) =>
+                        thumbs[ph] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={ph} src={thumbs[ph]} alt="" className="h-28 w-24 shrink-0 rounded-lg object-cover" />
+                        ) : null,
+                      )}
+                    </div>
+                  )}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                    {rows
+                      .filter(([, v]) => v)
+                      .map(([k, v]) => (
+                        <div key={k} className="contents">
+                          <dt className="text-cream-muted">{k}</dt>
+                          <dd className="whitespace-pre-wrap break-words">{v}</dd>
+                        </div>
+                      ))}
+                    {sub.submitter_contact && (
+                      <div className="contents">
+                        <dt className="text-cream-muted">Sender&apos;s contact</dt>
+                        <dd className="break-words">{sub.submitter_contact}</dd>
+                      </div>
+                    )}
+                    <div className="contents">
+                      <dt className="text-cream-muted">Consent</dt>
+                      <dd>Given {new Date(sub.consent_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+
+              {dupe?.id === sub.id && (
+                <div role="alert" className="flex flex-col gap-2 rounded-xl bg-cream p-3 text-wine">
+                  <p className="font-semibold">{dupe.text}</p>
+                  <div className="flex gap-2">
+                    <button type="button" className="min-h-11 rounded-lg bg-wine px-4 font-bold text-cream" onClick={() => approve(sub, true)}>
+                      Yes, add
+                    </button>
+                    <button type="button" className="min-h-11 rounded-lg border-2 border-wine px-4 font-bold" onClick={() => setDupe(null)}>
+                      Not now
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {confirmDelete === sub.id ? (
+                <div className="flex flex-col gap-2 rounded-xl bg-cream p-3 text-wine">
+                  <p className="font-semibold">Delete this submission and its photos for good?</p>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={busy === sub.id} className="min-h-11 rounded-lg bg-wine px-4 font-bold text-cream" onClick={() => del(sub)}>
+                      Delete
+                    </button>
+                    <button type="button" className="min-h-11 rounded-lg border-2 border-wine px-4 font-bold" onClick={() => setConfirmDelete(null)}>
+                      Keep
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy === sub.id} className="btn-primary flex-1" onClick={() => approve(sub)}>
+                    {busy === sub.id ? "Adding…" : "Approve"}
+                  </button>
+                  <button type="button" disabled={busy === sub.id} className="btn-ghost" onClick={() => setConfirmDelete(sub.id)}>
+                    Delete
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Shell>
+  );
+}
+
+export default function Page() {
+  return (
+    <AuthGate>
+      <Inbox />
+    </AuthGate>
+  );
+}

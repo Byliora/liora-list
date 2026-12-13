@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { StatusPill } from "@/components/StatusPill";
 import { StatsPanel } from "@/components/StatsPanel";
 import { useSettings } from "@/lib/settings";
+import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { db } from "@/lib/supabase";
 import { STATUSES, ageText, fullName, heightText, type Person } from "@/lib/people";
 
@@ -43,6 +44,7 @@ function PeopleList() {
     setViewChoice(v);
     saveSettings({ people_view: v });
   }
+  const [pending, setPending] = useState(0);
   const [ideas, setIdeas] = useState<{ person_a: string | null; person_b: string | null }[]>([]);
 
   useEffect(() => {
@@ -56,6 +58,8 @@ function PeopleList() {
         return;
       }
       setRows(data as Row[]);
+      const { count } = await db().from("submissions").select("id", { count: "exact", head: true });
+      setPending(count ?? 0);
       const { data: i } = await db().from("ideas").select("person_a,person_b");
       setIdeas(i ?? []);
       const paths = (data as Row[]).map((r) => r.photo_path).filter((p): p is string => !!p);
@@ -120,6 +124,14 @@ function PeopleList() {
         </div>
       </div>
 
+      {pending > 0 && (
+        <Link href="/submissions" className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 font-bold text-wine active:opacity-80">
+          <span>
+            {pending} new {pending === 1 ? "submission" : "submissions"} to review
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
       {rows && rows.length > 0 && <StatsPanel people={rows} ideas={ideas} country={country} onCountry={setCountry} />}
 
       {error && <p role="alert" className="rounded-lg bg-cream px-3 py-2 font-semibold text-wine">{error}</p>}
@@ -160,7 +172,8 @@ function PeopleList() {
             const photo = r.photo_path ? photos[r.photo_path] : undefined;
             return (
               <li key={r.id} className="min-w-0">
-                <Link href={`/person?id=${r.id}`} className="card flex h-full flex-col overflow-hidden active:opacity-80">
+                <Link href={`/person?id=${r.id}`} className="card relative flex h-full flex-col overflow-hidden active:opacity-80">
+                  <ZodiacBadge dob={r.date_of_birth} className="absolute right-2 top-2 z-[1]" />
                   {photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photo} alt="" className="aspect-[4/5] w-full object-cover" />
@@ -201,7 +214,10 @@ function PeopleList() {
                     </span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-lg font-bold">{fullName(r)}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-lg font-bold">{fullName(r)}</span>
+                      <ZodiacBadge dob={r.date_of_birth} />
+                    </span>
                     <span className="truncate text-sm text-cream-muted">
                       {[age, place, r.height_cm ? heightText(r.height_cm).split(" · ")[1] : ""].filter(Boolean).join(" · ") || (r.gender === "male" ? "Man" : "Woman")}
                     </span>
