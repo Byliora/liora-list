@@ -78,7 +78,10 @@ function Wall() {
       const key = [a.id, b.id].sort().join("|");
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ idea, a, b, married: a.status === "Married" || b.status === "Married" || !!idea.wedding_on });
+      // Married once either is marked Married, or the wedding day has arrived; a future date stays Engaged.
+      const today = new Date().toISOString().slice(0, 10);
+      const wed = !!idea.wedding_on && idea.wedding_on <= today;
+      out.push({ idea, a, b, married: a.status === "Married" || b.status === "Married" || wed });
     }
     const when = (i: IdeaRow) => i.wedding_on ?? i.engaged_on ?? i.created_at.slice(0, 10);
     return out.sort((x, y) => when(y.idea).localeCompare(when(x.idea)));
