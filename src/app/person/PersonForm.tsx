@@ -462,8 +462,13 @@ export function PersonForm() {
         router.replace(`/person?id=${personId}`);
       }
       setMessage({ kind: "ok", text: "Saved." });
-    } catch {
-      setMessage({ kind: "error", text: "Couldn't save. Check your signal and tap Save again; nothing you typed has been lost." });
+    } catch (err) {
+      // Show the database's own reason too, so a setup problem can be told apart from a lost signal.
+      const detail = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : "";
+      setMessage({
+        kind: "error",
+        text: `Couldn't save. Check your signal and tap Save again; nothing you typed has been lost.${detail ? ` (Details: ${detail})` : ""}`,
+      });
     } finally {
       setSaving(false);
     }
