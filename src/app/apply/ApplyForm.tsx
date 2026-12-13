@@ -237,7 +237,7 @@ export function ApplyForm() {
       <p className="relative font-display text-3xl italic leading-tight text-blush">Tell Liora about yourself.</p>
       <p className="relative text-cream-muted">
         Fill in as much as you&apos;re comfortable with. Only first name, surname and gender are needed. Your details go
-        privately to Liora and are only shared with a family when she suggests a match.
+        privately to Liora to help her find you a match. She won&apos;t share your profile with any family.
       </p>
 
       <form onSubmit={submit} className="relative flex flex-col gap-3" noValidate>
@@ -476,8 +476,8 @@ export function ApplyForm() {
           <label className="flex items-start gap-3">
             <input id="consent" type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-cream" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="text-sm leading-relaxed">
-              I agree that Liora may keep these details, including religious details and photos, to help find a match, and
-              share them with a family only when suggesting one.
+              I agree that Liora may keep these details, including religious details and photos, to help find a match. She
+              won&apos;t share this profile with any family.
               {byWho && byWho !== "single" ? " The single knows about this form and is happy for it to be sent." : ""} You can ask
               Liora to delete them at any time. *
             </span>
