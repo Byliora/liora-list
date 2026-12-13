@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AGE_CEIL, AGE_FLOOR, AgeRange, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
 import { Wordmark } from "@/components/Wordmark";
+import { PhotoCropper } from "@/components/PhotoCropper";
 import { prepareJpeg } from "@/lib/photo";
 import { supabase } from "@/lib/supabase";
 import {
@@ -103,6 +104,7 @@ export function ApplyForm() {
   const [a, setA] = useState<Answers>(EMPTY);
   const [useYear, setUseYear] = useState(false);
   const [photos, setPhotos] = useState<{ blob: Blob; url: string }[]>([]);
+  const [cropQueue, setCropQueue] = useState<Blob[]>([]);
   const [byWho, setByWho] = useState<"single" | "parent" | "other" | null>(null);
   const [byName, setByName] = useState("");
   const [byContact, setByContact] = useState("");
@@ -129,18 +131,17 @@ export function ApplyForm() {
   const num = (v: string) => (v === "" ? null : Number(v));
 
   async function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS - photos.length);
+    const files = Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS - photos.length - cropQueue.length);
     e.target.value = "";
-    const added: { blob: Blob; url: string }[] = [];
+    const ready: Blob[] = [];
     for (const f of files) {
       try {
-        const blob = await prepareJpeg(f);
-        added.push({ blob, url: URL.createObjectURL(blob) });
+        ready.push(await prepareJpeg(f, 2400, 0.9));
       } catch {
         setError("One photo couldn't be read. Try a JPEG or PNG, or a screenshot of it.");
       }
     }
-    setPhotos((p) => [...p, ...added]);
+    setCropQueue((q) => [...q, ...ready]);
   }
 
   async function submit(e: React.FormEvent) {
@@ -234,6 +235,17 @@ export function ApplyForm() {
 
   return (
     <Page>
+      {cropQueue[0] && (
+        <PhotoCropper
+          source={cropQueue[0]}
+          step={cropQueue.length > 1 ? `· ${cropQueue.length} left` : undefined}
+          onDone={(blob) => {
+            setPhotos((p) => [...p, { blob, url: URL.createObjectURL(blob) }]);
+            setCropQueue((q) => q.slice(1));
+          }}
+          onCancel={() => setCropQueue((q) => q.slice(1))}
+        />
+      )}
       <p className="relative font-display text-3xl italic leading-tight text-blush">Tell Liora about yourself.</p>
       <p className="relative text-cream-muted">
         Fill in as much as you&apos;re comfortable with. Only first name, surname and gender are needed. Your details go

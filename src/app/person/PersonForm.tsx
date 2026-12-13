@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { StatusPill } from "@/components/StatusPill";
 import { db } from "@/lib/supabase";
 import { prepareJpeg } from "@/lib/photo";
+import { PhotoCropper } from "@/components/PhotoCropper";
 import { PossibleMatches } from "./PossibleMatches";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
@@ -125,6 +126,8 @@ export function PersonForm() {
   // Photos in display order (main first). Existing ones have a path; new ones a blob waiting to upload.
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [removedPaths, setRemovedPaths] = useState<string[]>([]);
+  // Photos waiting to be cropped, one at a time. replace = which existing photo a re-crop replaces.
+  const [cropQueue, setCropQueue] = useState<{ source: Blob; replace?: number }[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [duplicate, setDuplicate] = useState<string | null>(null);
@@ -174,23 +177,47 @@ export function PersonForm() {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     if (!files.length) return;
-    const room = MAX_PHOTOS - photos.length;
+    const room = MAX_PHOTOS - photos.length - cropQueue.filter((q) => q.replace === undefined).length;
     if (room <= 0) {
       setMessage({ kind: "error", text: `Up to ${MAX_PHOTOS} photos per person. Remove one to add another.` });
       return;
     }
-    const added: Photo[] = [];
+    const ready: { source: Blob }[] = [];
     for (const file of files.slice(0, room)) {
       try {
-        const jpeg = await prepareJpeg(file);
-        added.push({ blob: jpeg, url: URL.createObjectURL(jpeg) });
+        // Turn iPhone photos into an upright JPEG first (location data removed), then crop.
+        ready.push({ source: await prepareJpeg(file, 2400, 0.9) });
       } catch {
         setMessage({ kind: "error", text: "One photo couldn't be read. Try a JPEG or PNG, or a screenshot of it." });
       }
     }
-    setPhotos((list) => [...list, ...added]);
+    setCropQueue((q) => [...q, ...ready]);
     if (files.length > room) setMessage({ kind: "error", text: `Only ${room} more could be added (up to ${MAX_PHOTOS} per person).` });
-    else if (added.length) setMessage({ kind: "ok", text: "Photo added. Tap Save to keep it." });
+  }
+
+  async function recrop(i: number) {
+    const p = photos[i];
+    try {
+      const source = p.blob ?? (await (await fetch(p.url)).blob());
+      setCropQueue((q) => [...q, { source, replace: i }]);
+    } catch {
+      setMessage({ kind: "error", text: "Couldn't open that photo to crop. Check your signal and try again." });
+    }
+  }
+
+  function cropped(blob: Blob) {
+    const job = cropQueue[0];
+    const photo: Photo = { blob, url: URL.createObjectURL(blob) };
+    if (job.replace !== undefined) {
+      const old = photos[job.replace];
+      if (old?.path) setRemovedPaths((r) => [...r, old.path!]);
+      setPhotos((list) => list.map((x, k) => (k === job.replace ? photo : x)));
+      setMessage({ kind: "ok", text: "Photo cropped. Tap Save to keep it." });
+    } else {
+      setPhotos((list) => [...list, photo]);
+      setMessage({ kind: "ok", text: "Photo added. Tap Save to keep it." });
+    }
+    setCropQueue((q) => q.slice(1));
   }
 
   function removePhoto(i: number) {
@@ -312,6 +339,14 @@ export function PersonForm() {
       title={isNew ? "Add a person" : fullName(draft) || "Person"}
       back={{ href: "/", label: "People" }}
     >
+      {cropQueue[0] && (
+        <PhotoCropper
+          source={cropQueue[0].source}
+          step={cropQueue.length > 1 ? `· ${cropQueue.length} left` : undefined}
+          onDone={cropped}
+          onCancel={() => setCropQueue((q) => q.slice(1))}
+        />
+      )}
       {!isNew && photos.length > 1 && (
         <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1" aria-label="Photos">
           {photos.map((p, i) => (
@@ -660,15 +695,18 @@ export function PersonForm() {
                     {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-cream px-2.5 py-0.5 text-xs font-bold text-wine">Main</span>}
                     {p.blob && <span className="absolute right-2 top-2 rounded-full bg-wine px-2.5 py-0.5 text-xs font-bold text-cream">Not saved yet</span>}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => recrop(i)} className="min-h-10 rounded-lg border border-wine-line text-sm font-semibold">
+                      Crop
+                    </button>
+                    <button type="button" onClick={() => removePhoto(i)} className="min-h-10 rounded-lg border border-wine-line text-sm font-semibold text-cream-muted">
+                      Remove
+                    </button>
                     {i > 0 && (
-                      <button type="button" onClick={() => makeMain(i)} className="min-h-10 flex-1 rounded-lg border border-wine-line text-sm font-semibold">
+                      <button type="button" onClick={() => makeMain(i)} className="col-span-2 min-h-10 rounded-lg border border-wine-line text-sm font-semibold">
                         Make main
                       </button>
                     )}
-                    <button type="button" onClick={() => removePhoto(i)} className="min-h-10 flex-1 rounded-lg border border-wine-line text-sm font-semibold text-cream-muted">
-                      Remove
-                    </button>
                   </div>
                 </li>
               ))}

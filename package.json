@@ -17,6 +17,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-easy-crop": "5.5.7",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
   },
