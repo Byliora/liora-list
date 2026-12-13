@@ -69,6 +69,38 @@ body {
     text-align: left;
     margin: 0;
   }
+  /* Laptops: no up/down arrows on number boxes. */
+  .field[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .field[type="number"]::-webkit-inner-spin-button,
+  .field[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  /* Laptops: drop-downs look like the other boxes, with our own arrow. */
+  select.field {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebcfc7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 18px;
+  }
+  select.field option { color: #2a1c1e; background: #fbf3e8; }
+  /* Dates: cream text, and an empty box looks empty (Safari on Mac shows today's date otherwise). */
+  .field[type="date"]::-webkit-datetime-edit,
+  .field[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  .field[type="date"]::-webkit-datetime-edit-day-field,
+  .field[type="date"]::-webkit-datetime-edit-month-field,
+  .field[type="date"]::-webkit-datetime-edit-year-field,
+  .field[type="date"]::-webkit-datetime-edit-text {
+    color: inherit;
+  }
+  .field[type="date"][data-empty="true"] { color: color-mix(in srgb, var(--cream-muted) 55%, transparent); }
+  .field[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.9) sepia(0.2); opacity: 0.8; cursor: pointer; }
   .field::placeholder { color: color-mix(in srgb, var(--cream-muted) 70%, transparent); }
   .field:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible {
     outline: 3px solid var(--blush);

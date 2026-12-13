@@ -140,11 +140,11 @@ function Wall() {
             <div className="grid w-full grid-cols-2 gap-2 text-left">
               <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-cream-muted">Engagement date</span>
-                <input id={`engaged-${idea.id}`} type="date" className="field" value={idea.engaged_on ?? ""} onChange={(e) => setDate(idea.id, "engaged_on", e.target.value)} />
+                <input id={`engaged-${idea.id}`} type="date" className="field" data-empty={!idea.engaged_on} value={idea.engaged_on ?? ""} onChange={(e) => setDate(idea.id, "engaged_on", e.target.value)} />
               </label>
               <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-cream-muted">Wedding date</span>
-                <input id={`wedding-${idea.id}`} type="date" className="field" value={idea.wedding_on ?? ""} onChange={(e) => setDate(idea.id, "wedding_on", e.target.value)} />
+                <input id={`wedding-${idea.id}`} type="date" className="field" data-empty={!idea.wedding_on} value={idea.wedding_on ?? ""} onChange={(e) => setDate(idea.id, "wedding_on", e.target.value)} />
               </label>
             </div>
           </li>

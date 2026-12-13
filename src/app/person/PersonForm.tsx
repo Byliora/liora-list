@@ -414,7 +414,7 @@ export function PersonForm() {
                 </button>
               ))}
             </div>
-            {ageMode === "dob" && <input id="dob" type="date" className="field" {...text("date_of_birth")} aria-label="Date of birth" />}
+            {ageMode === "dob" && <input id="dob" type="date" className="field" data-empty={!draft.date_of_birth} {...text("date_of_birth")} aria-label="Date of birth" />}
             {ageMode === "year" && (
               <input id="birth_year" type="number" inputMode="numeric" placeholder="e.g. 1999" className="field" value={draft.birth_year ?? ""} onChange={(e) => set("birth_year", num(e.target.value))} aria-label="Year of birth" />
             )}

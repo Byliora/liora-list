@@ -86,10 +86,10 @@ const EMPTY: Answers = {
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 overflow-hidden px-4 pb-16 pt-[max(24px,env(safe-area-inset-top))]">
+    <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pb-16 pt-[max(24px,env(safe-area-inset-top))]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(246,201,207,.22)_0%,transparent_70%)]"
+        className="pointer-events-none fixed -right-24 -top-28 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(246,201,207,.22)_0%,transparent_70%)] md:h-[32rem] md:w-[32rem]"
       />
       <Wordmark variant="by" className="relative text-4xl" />
       {children}
@@ -237,7 +237,7 @@ export function ApplyForm() {
       <p className="relative font-display text-3xl italic leading-tight text-blush">Tell Liora about yourself.</p>
       <p className="relative text-cream-muted">
         Fill in as much as you&apos;re comfortable with. Only first name, surname and gender are needed. Your details go
-        privately to Liora to help her find you a match. She won&apos;t share your profile with any family.
+        privately to Liora to help her find you a match.
       </p>
 
       <form onSubmit={submit} className="relative flex flex-col gap-3" noValidate>
@@ -284,7 +284,7 @@ export function ApplyForm() {
             {useYear ? (
               <input id="birth_year" type="number" inputMode="numeric" placeholder="e.g. 1999" className="field" aria-label="Year of birth" value={a.birth_year ?? ""} onChange={(e) => set("birth_year", num(e.target.value))} />
             ) : (
-              <input id="dob" type="date" className="field" aria-label="Date of birth" {...text("date_of_birth")} />
+              <input id="dob" type="date" className="field" aria-label="Date of birth" data-empty={!a.date_of_birth} {...text("date_of_birth")} />
             )}
             {age && <span className="text-sm text-cream-muted">Age {age}</span>}
           </fieldset>
