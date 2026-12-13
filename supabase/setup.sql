@@ -111,6 +111,11 @@ create policy "owner only" on public.ideas
 revoke all on public.people from anon;
 revoke all on public.ideas  from anon;
 
+-- Newer Supabase projects don't grant table access to signed-in users by default.
+-- Row-level security above still limits every row to its owner.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.people, public.ideas to authenticated;
+
 -- ---------------------------------------------------------------
 -- Photos: private bucket, each file stored under the owner's own folder
 -- ---------------------------------------------------------------
@@ -158,6 +163,7 @@ create policy "owner only" on public.settings
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid());
 revoke all on public.settings from anon;
+grant select, insert, update, delete on public.settings to authenticated;
 
 -- ---------------------------------------------------------------
 -- Several photos per person (main first; photo_path mirrors the first)
