@@ -14,6 +14,10 @@ export type MatchFields = Pick<
   | "community"
   | "pref_age_min"
   | "pref_age_max"
+  | "pref_age_younger"
+  | "pref_age_older"
+  | "hair"
+  | "pref_hair"
   | "pref_religious"
   | "pref_kosher"
   | "pref_community"
@@ -23,12 +27,13 @@ export type MatchFields = Pick<
 
 /** yes = fits both ways, no = fails at least one way, unknown = not enough information to say. */
 export type Verdict = "yes" | "no" | "unknown";
-export type CriterionKey = "age" | "religious" | "kosher" | "type" | "location";
+export type CriterionKey = "age" | "religious" | "kosher" | "type" | "hair" | "location";
 export const CRITERIA: { key: CriterionKey; label: string }[] = [
   { key: "age", label: "Age" },
   { key: "religious", label: "Religious" },
   { key: "kosher", label: "Kosher" },
   { key: "type", label: "Type" },
+  { key: "hair", label: "Hair" },
   { key: "location", label: "Location" },
 ];
 
@@ -38,13 +43,27 @@ const NOT_AVAILABLE = new Set(["Dating", "Engaged", "Married", "Withdrawn"]);
 function oneWay(me: MatchFields, them: MatchFields, key: CriterionKey, today: Date): Verdict {
   switch (key) {
     case "age": {
-      if (me.pref_age_min == null && me.pref_age_max == null) return "unknown";
       const a = ageOf(them, today);
       if (!a) return "unknown";
+      let lo: number | null = null;
+      let hi: number | null = null;
+      let slack = a.approx ? 1 : 0;
+      if (me.pref_age_younger != null || me.pref_age_older != null) {
+        // A gap from their own age, so it stays right as the years pass.
+        const mine = ageOf(me, today);
+        if (!mine) return "unknown";
+        if (mine.approx) slack = 1;
+        if (me.pref_age_younger != null) lo = mine.age - me.pref_age_younger;
+        if (me.pref_age_older != null) hi = mine.age + me.pref_age_older;
+      } else {
+        // Older profiles may still have a fixed range.
+        lo = me.pref_age_min;
+        hi = me.pref_age_max;
+        if (lo == null && hi == null) return "unknown";
+      }
       // An approximate age gets a year's grace either side.
-      const slack = a.approx ? 1 : 0;
-      if (me.pref_age_min != null && a.age + slack < me.pref_age_min) return "no";
-      if (me.pref_age_max != null && a.age - slack > me.pref_age_max) return "no";
+      if (lo != null && a.age + slack < lo) return "no";
+      if (hi != null && a.age - slack > hi) return "no";
       return "yes";
     }
     case "religious":
@@ -56,6 +75,9 @@ function oneWay(me: MatchFields, them: MatchFields, key: CriterionKey, today: Da
     case "type":
       if (!me.pref_community?.length || !them.community?.length) return "unknown";
       return them.community.some((c) => me.pref_community!.includes(c)) ? "yes" : "no";
+    case "hair":
+      if (!me.pref_hair?.length || !them.hair) return "unknown";
+      return me.pref_hair.includes(them.hair) ? "yes" : "no";
     case "location":
       if (me.pref_anywhere) return "yes";
       if (!me.pref_countries?.length || !them.country) return "unknown";

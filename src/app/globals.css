@@ -237,3 +237,13 @@ body {
   .zodiac-glow, .twinkle { animation: none; }
   .twinkle { opacity: 0.8; }
 }
+
+/* People who aren't available right now: faded and greyed, still tappable. */
+.muted-card {
+  background: color-mix(in srgb, var(--wine-card) 45%, var(--wine-band));
+  opacity: 0.62;
+}
+.muted-card img,
+.muted-card > span:first-child {
+  filter: grayscale(1) contrast(0.9);
+}

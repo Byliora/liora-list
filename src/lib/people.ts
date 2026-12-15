@@ -73,13 +73,29 @@ export type Person = {
   email: string | null;
   instagram: string | null;
   linkedin: string | null;
+  /** Old fixed age range; replaced by the gap below, kept only so older profiles still read. */
   pref_age_min: number | null;
   pref_age_max: number | null;
+  /** Age gap from their own age: up to this many years younger / older. null = no limit that side. */
+  pref_age_younger: number | null;
+  pref_age_older: number | null;
   pref_religious: number[] | null;
   pref_kosher: number[] | null;
   pref_community: string[] | null;
   pref_countries: string[] | null;
   pref_anywhere: boolean;
+  pref_hair: string[] | null;
+  /** 1 (not important) to 10 (very important). */
+  looks_importance: number | null;
+  /** Top 3 traits they're looking for. */
+  pref_traits: string[] | null;
+  occupation: string | null;
+  /** Top 3 words they'd use to describe themselves. */
+  traits: string[] | null;
+  languages: Language[] | null;
+  origins: string | null;
+  can_relocate: "yes" | "maybe" | "no" | null;
+  hair: string | null;
   contact_who: "single" | "mother" | "father" | "other" | null;
   contact_name: string | null;
   contact_phone: string | null;
@@ -93,6 +109,64 @@ export type Person = {
   created_at: string;
   updated_at: string;
 };
+
+export const HAIR = [
+  { key: "blonde", label: "Blonde" },
+  { key: "light_brown", label: "Light brown" },
+  { key: "brunette", label: "Brunette" },
+  { key: "dark", label: "Dark / black" },
+  { key: "red", label: "Red" },
+  { key: "other", label: "Other" },
+] as const;
+
+export function hairText(key: string | null | undefined): string {
+  return HAIR.find((h) => h.key === key)?.label ?? "";
+}
+
+export const LANGUAGE_LEVELS = [
+  { key: "native", label: "Mother tongue" },
+  { key: "fluent", label: "Fluent" },
+  { key: "ok", label: "OK" },
+] as const;
+export type Language = { name: string; level: (typeof LANGUAGE_LEVELS)[number]["key"] };
+
+export const COMMON_LANGUAGES = [
+  "English", "Hebrew", "French", "Spanish", "Russian", "Arabic", "Yiddish", "Italian", "Portuguese", "German", "Dutch", "Farsi", "Georgian",
+];
+
+export function languagesText(langs: Language[] | null | undefined): string {
+  if (!langs?.length) return "";
+  return langs
+    .filter((l) => l.name.trim())
+    .map((l) => `${l.name} (${LANGUAGE_LEVELS.find((x) => x.key === l.level)?.label ?? l.level})`)
+    .join(", ");
+}
+
+export const RELOCATE_LABELS: Record<"yes" | "maybe" | "no", string> = {
+  yes: "Yes",
+  maybe: "Maybe",
+  no: "No",
+};
+
+/** Up to three non-empty, trimmed entries, or null. */
+export function cleanTraits(v: string[] | null | undefined): string[] | null {
+  const t = (v ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  return t.length ? t : null;
+}
+
+/** One end of an age gap: -3 = "3 younger", 0 = "same age", 5 = "5 older". */
+export function gapEnd(v: number): string {
+  return v < 0 ? `${-v} younger` : v === 0 ? "same age" : `${v} older`;
+}
+
+/**
+ * Age gap from their own age. younger = how many years younger at most (negative = must be older);
+ * older = how many years older at most. null = no limit that side.
+ */
+export function ageGapText(younger: number | null, older: number | null): string {
+  if (younger == null && older == null) return "No preference";
+  return `${younger == null ? "Any younger" : gapEnd(-younger)} to ${older == null ? "any older" : gapEnd(older)}`;
+}
 
 export const COUNTRIES = [
   "United Kingdom",

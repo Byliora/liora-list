@@ -4,7 +4,7 @@ import { findMatches } from "./match";
 
 const today = new Date("2026-11-16T12:00:00");
 const base = { status: "Available", date_of_birth: null, birth_year: null, approx_age: null, country: null, religious_level: null, kosher_level: null, community: null,
-  pref_age_min: null, pref_age_max: null, pref_religious: null, pref_kosher: null, pref_community: null, pref_countries: null, pref_anywhere: false };
+  pref_age_min: null, pref_age_max: null, pref_age_younger: null, pref_age_older: null, hair: null, pref_hair: null, pref_religious: null, pref_kosher: null, pref_community: null, pref_countries: null, pref_anywhere: false };
 const P = (o) => ({ ...base, ...o });
 
 const sarah = P({ id: "s", gender: "female", approx_age: 27, country: "United Kingdom", religious_level: 3, kosher_level: 4, community: ["ashkenazi"],
@@ -30,4 +30,23 @@ assert.equal(findMatches(sarah, [P({ id: "a", gender: "male", date_of_birth: "19
 const onHold = P({ id: "h", gender: "male", status: "On hold", approx_age: 28 });
 assert.equal(findMatches(sarah, [onHold], today).length, 1);
 assert.equal(findMatches(sarah, [onHold], today, { excludeOnHold: true }).length, 0);
+// Age gap follows their own age: Rachel is 30 and wants up to 2 younger, 5 older (28–35).
+const rachel = P({ id: "r", gender: "female", date_of_birth: "1996-06-01", pref_age_younger: 2, pref_age_older: 5 });
+assert.equal(findMatches(rachel, [P({ id: "a", gender: "male", approx_age: 35 })], today).length, 1);
+assert.equal(findMatches(rachel, [P({ id: "a", gender: "male", date_of_birth: "1990-01-01" })], today).length, 0); // 36
+assert.equal(findMatches(rachel, [P({ id: "a", gender: "male", date_of_birth: "1999-01-01" })], today).length, 0); // 27
+// Five years later the gap moves with her (35: 33–40), so a man who is now 38 still fits.
+assert.equal(findMatches(rachel, [P({ id: "a", gender: "male", date_of_birth: "1993-06-01" })], new Date("2031-11-16T12:00:00")).length, 1);
+// A fixed 28–35 range would have wrongly ruled him out by then.
+assert.equal(findMatches(P({ ...rachel, pref_age_younger: null, pref_age_older: null, pref_age_min: 28, pref_age_max: 35 }), [P({ id: "a", gender: "male", date_of_birth: "1993-06-01" })], new Date("2031-11-16T12:00:00")).length, 0);
+// Age gap but her own age unknown: can't say
+assert.equal(findMatches(P({ id: "q", gender: "female", pref_age_older: 3 }), [P({ id: "a", gender: "male", approx_age: 30 })], today)[0].result.age, "unknown");
+// "At least 2 older, up to 8 older" (younger = -2): she is 30, so 32–38.
+const older = P({ id: "o2", gender: "female", date_of_birth: "1996-06-01", pref_age_younger: -2, pref_age_older: 8 });
+assert.equal(findMatches(older, [P({ id: "a", gender: "male", date_of_birth: "1995-01-01" })], today).length, 0); // 31
+assert.equal(findMatches(older, [P({ id: "a", gender: "male", date_of_birth: "1993-01-01" })], today).length, 1); // 33
+// Hair, two-way
+const likesBlonde = P({ id: "b", gender: "male", pref_hair: ["blonde"] });
+assert.equal(findMatches(likesBlonde, [P({ id: "z", gender: "female", hair: "brunette" })], today).length, 0);
+assert.equal(findMatches(likesBlonde, [P({ id: "z", gender: "female", hair: "blonde" })], today)[0].result.hair, "unknown"); // she gave no hair preference
 console.log("match checks passed");

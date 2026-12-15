@@ -10,7 +10,7 @@ import { useSettings } from "@/lib/settings";
 type Candidate = MatchFields & Pick<Person, "first_name" | "surname" | "city" | "photo_path">;
 
 const FIELDS =
-  "id,first_name,surname,gender,status,date_of_birth,birth_year,approx_age,city,country,photo_path,religious_level,kosher_level,community,pref_age_min,pref_age_max,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere";
+  "id,first_name,surname,gender,status,date_of_birth,birth_year,approx_age,city,country,photo_path,religious_level,kosher_level,community,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,hair,pref_hair,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere";
 
 export function PossibleMatches({ me }: { me: MatchFields }) {
   const [others, setOthers] = useState<Candidate[] | null>(null);
@@ -53,6 +53,9 @@ export function PossibleMatches({ me }: { me: MatchFields }) {
   const hasPrefs = !!(
     me.pref_age_min ||
     me.pref_age_max ||
+    me.pref_age_younger != null ||
+    me.pref_age_older != null ||
+    me.pref_hair?.length ||
     me.pref_religious?.length ||
     me.pref_kosher?.length ||
     me.pref_community?.length ||

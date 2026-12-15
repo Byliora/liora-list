@@ -6,7 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Shell } from "@/components/Shell";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { db } from "@/lib/supabase";
-import { KOSHER_LABELS, RELIGIOUS_LABELS, ageText, communityText, fullName, heightText } from "@/lib/people";
+import { HAIR, KOSHER_LABELS, RELIGIOUS_LABELS, ageGapText, ageText, communityText, fullName, hairText, heightText, languagesText, type Language } from "@/lib/people";
 
 type Submission = {
   id: string;
@@ -24,7 +24,8 @@ const ALLOWED = [
   "first_name", "surname", "gender", "date_of_birth", "birth_year", "height_cm", "country", "city", "area",
   "religious_level", "kosher_level", "community", "phone", "email", "instagram", "linkedin", "contact_who",
   "contact_name", "contact_phone", "contact_email", "description", "looking_for", "pref_age_min", "pref_age_max",
-  "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
+  "pref_age_younger", "pref_age_older", "pref_hair", "looks_importance", "pref_traits", "occupation", "traits",
+  "languages", "origins", "can_relocate", "hair", "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
 ] as const;
 
 const BY: Record<string, string> = { single: "the single", parent: "a parent", other: "someone else" };
@@ -91,6 +92,29 @@ function Inbox() {
       person.first_name = first.trim();
       person.surname = last.trim();
       if (person.gender !== "male" && person.gender !== "female") delete person.gender;
+      // The newer answers come from outside, so only keep well-formed ones.
+      const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.slice(0, 60)).slice(0, 3) : []);
+      for (const k of ["traits", "pref_traits"]) {
+        const t = strs(person[k]);
+        if (t.length) person[k] = t;
+        else delete person[k];
+      }
+      if (!HAIR.some((h) => h.key === person.hair)) delete person.hair;
+      if (Array.isArray(person.pref_hair)) person.pref_hair = (person.pref_hair as unknown[]).filter((x) => HAIR.some((h) => h.key === x));
+      if (!["yes", "maybe", "no"].includes(person.can_relocate as string)) delete person.can_relocate;
+      for (const k of ["looks_importance", "pref_age_younger", "pref_age_older"]) {
+        const n = person[k];
+        const max = k === "looks_importance" ? 10 : 15;
+        if (typeof n !== "number" || !Number.isInteger(n) || n < (k === "looks_importance" ? 1 : -15) || n > max) delete person[k];
+      }
+      if (Array.isArray(person.languages)) {
+        person.languages = (person.languages as unknown[])
+          .filter((l): l is Language => !!l && typeof l === "object" && typeof (l as Language).name === "string" && ["native", "fluent", "ok"].includes((l as Language).level))
+          .map((l) => ({ name: l.name.trim().slice(0, 40), level: l.level }))
+          .filter((l) => l.name)
+          .slice(0, 8);
+      } else delete person.languages;
+      for (const k of ["occupation", "origins"]) if (typeof person[k] === "string") person[k] = (person[k] as string).slice(0, 120);
       const { data: created, error } = await db().from("people").insert(person).select("id").single();
       if (error) throw error;
 
@@ -176,7 +200,19 @@ function Inbox() {
             ["Contact", [s(p.contact_who), s(p.contact_name), s(p.contact_phone), s(p.contact_email)].filter(Boolean).join(" · ") || null],
             ["Instagram", s(p.instagram) ? `@${s(p.instagram)}` : null],
             ["LinkedIn", s(p.linkedin)],
+            ["Does", s(p.occupation)],
+            ["Describes self", Array.isArray(p.traits) ? (p.traits as string[]).join(" · ") : null],
+            ["Languages", Array.isArray(p.languages) ? languagesText(p.languages as Language[]) || null : null],
+            ["Origins", s(p.origins)],
+            ["Could move", s(p.can_relocate) ? { yes: "Yes", maybe: "Maybe", no: "No" }[p.can_relocate as string] ?? null : null],
+            ["Hair", hairText(s(p.hair)) || null],
             ["About", s(p.description)],
+            ["Age gap", typeof p.pref_age_younger === "number" || typeof p.pref_age_older === "number"
+              ? ageGapText(typeof p.pref_age_younger === "number" ? p.pref_age_younger : null, typeof p.pref_age_older === "number" ? p.pref_age_older : null)
+              : null],
+            ["Top 3 wanted", Array.isArray(p.pref_traits) ? (p.pref_traits as string[]).join(" · ") : null],
+            ["Looks matter", typeof p.looks_importance === "number" ? `${p.looks_importance} / 10` : null],
+            ["Hair type", Array.isArray(p.pref_hair) ? HAIR.filter((h) => (p.pref_hair as string[]).includes(h.key)).map((h) => h.label).join(", ") || null : null],
             ["Looking for", s(p.looking_for)],
           ];
           return (
