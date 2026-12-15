@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { StatsPanel } from "@/components/StatsPanel";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
+import { PhotoCarousel } from "@/components/PhotoCarousel";
 import { db } from "@/lib/supabase";
 import { AgeRange, ChipPicker, DualRange } from "@/components/FormBits";
 import {
@@ -38,6 +39,7 @@ type Row = Pick<
   | "height_cm"
   | "status"
   | "photo_path"
+  | "photo_paths"
   | "religious_level"
   | "kosher_level"
   | "community"
@@ -166,7 +168,7 @@ function PeopleList() {
       const { data, error } = await db()
         .from("people")
         .select(
-          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,created_at",
+          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,photo_paths,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,created_at",
         )
         .order("first_name");
       if (error) {
@@ -182,9 +184,15 @@ function PeopleList() {
       setPending(count ?? 0);
       const { data: i } = await db().from("ideas").select("person_a,person_b");
       setIdeas(i ?? []);
-      const paths = (data as Row[])
-        .map((r) => r.photo_path)
-        .filter((p): p is string => !!p);
+      // Every photo, so cards can be swiped through.
+      const paths = [
+        ...new Set(
+          (data as Row[]).flatMap((r) => [
+            ...(r.photo_path ? [r.photo_path] : []),
+            ...(r.photo_paths ?? []),
+          ]),
+        ),
+      ];
       if (paths.length) {
         const { data: signed } = await db()
           .storage.from("photos")
@@ -618,11 +626,10 @@ function PeopleList() {
                           className="absolute right-2 top-2 z-[1]"
                         />
                         {photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={photo}
-                            alt=""
-                            className="aspect-[4/5] w-full object-cover"
+                          <PhotoCarousel
+                            urls={(r.photo_paths?.length ? r.photo_paths : [r.photo_path!])
+                              .map((x) => photos[x])
+                              .filter(Boolean)}
                           />
                         ) : (
                           <span className="flex aspect-[4/5] w-full items-center justify-center bg-[linear-gradient(160deg,var(--wine-band),var(--wine-card))] font-display text-5xl italic text-blush">
