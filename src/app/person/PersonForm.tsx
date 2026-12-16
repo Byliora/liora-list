@@ -13,7 +13,7 @@ import { UpdateLinkCard } from "./UpdateLinkCard";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
-import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
+import { AboutExtras, HobbyFields, LookingExtras, OriginsField, WorkFields } from "@/components/ProfileExtras";
 import {
   COMMUNITIES,
   COUNTRIES,
@@ -655,6 +655,7 @@ export function PersonForm() {
               })}
             </div>
           </fieldset>
+          <OriginsField v={draft} set={set} />
         </Section>
 
         <Section title="Contact and social" open={isNew}>

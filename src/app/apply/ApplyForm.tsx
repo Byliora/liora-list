@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
-import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
+import { AboutExtras, HobbyFields, LookingExtras, OriginsField, WorkFields } from "@/components/ProfileExtras";
 import { Wordmark } from "@/components/Wordmark";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { prepareJpeg } from "@/lib/photo";
@@ -396,6 +396,7 @@ export function ApplyForm() {
             value={a.community}
             onChange={(v) => set("community", v)}
           />
+          <OriginsField v={a} set={set} you />
           <AboutExtras v={a} set={set} you />
           <Field label="A little about you">
             <textarea id="description" rows={4} className="field" placeholder="Personality, what matters to you" {...text("description")} />
