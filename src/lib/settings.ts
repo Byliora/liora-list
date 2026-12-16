@@ -65,3 +65,9 @@ export function updateLink(token: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return `${origin}/apply/?e=${token}`;
 }
+
+/** A read-only link to a profile, for a potential match. */
+export function shareLink(id: string): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/share/?s=${id}`;
+}

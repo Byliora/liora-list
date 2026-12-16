@@ -10,6 +10,7 @@ import { prepareJpeg } from "@/lib/photo";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { PossibleMatches } from "./PossibleMatches";
 import { UpdateLinkCard } from "./UpdateLinkCard";
+import { ShareProfileCard } from "./ShareProfileCard";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
@@ -460,6 +461,8 @@ export function PersonForm() {
           onChange={(t, at) => setDraft((d) => ({ ...d, edit_token: t, edit_token_at: at }))}
         />
       )}
+
+      {!isNew && id && <ShareProfileCard person={{ ...draft, id }} />}
 
       {!isNew && id && <PossibleMatches me={{ ...draft, id }} />}
 
