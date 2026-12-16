@@ -450,18 +450,6 @@ export function PersonForm() {
         </div>
       )}
 
-      {!isNew && id && (
-        <UpdateLinkCard
-          personId={id}
-          token={draft.edit_token}
-          tokenAt={draft.edit_token_at}
-          greetName={(draft.contact_who && draft.contact_who !== "single" && draft.contact_name) || draft.first_name}
-          firstName={draft.first_name}
-          phone={draft.contact_phone || draft.phone}
-          onChange={(t, at) => setDraft((d) => ({ ...d, edit_token: t, edit_token_at: at }))}
-        />
-      )}
-
       {!isNew && id && <ShareProfileCard person={{ ...draft, id }} />}
 
       {!isNew && id && <PossibleMatches me={{ ...draft, id }} />}
@@ -876,6 +864,18 @@ export function PersonForm() {
           </div>
         )}
       </form>
+
+      {!isNew && id && (
+        <UpdateLinkCard
+          personId={id}
+          token={draft.edit_token}
+          tokenAt={draft.edit_token_at}
+          greetName={(draft.contact_who && draft.contact_who !== "single" && draft.contact_name) || draft.first_name}
+          firstName={draft.first_name}
+          phone={draft.contact_phone || draft.phone}
+          onChange={(t, at) => setDraft((d) => ({ ...d, edit_token: t, edit_token_at: at }))}
+        />
+      )}
     </Shell>
   );
 }

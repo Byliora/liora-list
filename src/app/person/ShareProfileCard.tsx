@@ -114,9 +114,12 @@ export function ShareProfileCard({ person }: { person: Pick<Person, "id" | "firs
   return (
     <div className="card flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-1">
-        <p className="font-bold">Share this profile</p>
+        <p className="flex flex-wrap items-center gap-2 font-bold">
+          Share with a possible match
+          <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-wine">View only</span>
+        </p>
         <p className="text-sm text-cream-muted">
-          A read-only page to send to a possible match or their family. Never includes your private notes, status, date of birth (only
+          A view-only page to send to a possible match or their family. Nothing on it can be changed. Never includes your private notes, status, date of birth (only
           their age) or what they&apos;re looking for in detail. Each link works for {DAYS} days.
         </p>
       </div>

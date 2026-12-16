@@ -82,10 +82,14 @@ export function UpdateLinkCard({
   return (
     <div className="card flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-1">
-        <p className="font-bold">Send them their form</p>
+        <p className="flex flex-wrap items-center gap-2 font-bold">
+          Ask them to update their details
+          <span className="rounded-full border border-blush px-2 py-0.5 text-xs font-bold text-blush">They can edit</span>
+        </p>
         <p className="text-sm text-cream-muted">
-          A private link to their own form, filled in with what you have, so they can check it and add anything missing. Changes come
-          to your Submissions for you to approve. It works once, for {DAYS} days.
+          Only for {firstName} (or their parent), never for a match. A private link to their own form, filled in with what you have,
+          so they can check it and add anything missing. Changes come to your Submissions for you to approve. It works once, for{" "}
+          {DAYS} days.
         </p>
       </div>
       {live ? (
@@ -117,7 +121,7 @@ export function UpdateLinkCard({
         </>
       ) : (
         <button type="button" disabled={busy} className="btn-ghost" onClick={make}>
-          {busy ? "Making link…" : token ? "Make a new link (the last one ran out)" : "Make their link"}
+          {busy ? "Making link…" : token ? "Make a new link (the last one ran out)" : `Make ${firstName}'s update link`}
         </button>
       )}
       {note && (

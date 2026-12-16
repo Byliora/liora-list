@@ -134,7 +134,10 @@ export function SharedProfile() {
 
   return (
     <Page>
-      <p className="relative text-sm text-cream-muted">Shared privately by Liora. Please don&apos;t forward this page.</p>
+      <p className="relative flex flex-wrap items-center gap-2 text-sm text-cream-muted">
+        <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-wine">View only</span>
+        Shared privately by Liora. Please don&apos;t forward this page.
+      </p>
 
       <div className="card relative overflow-hidden">
         {p.photos?.length ? (
