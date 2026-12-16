@@ -310,6 +310,27 @@ function PeopleList() {
         </Link>
       }
     >
+      {pending > 0 && (
+        <Link
+          href="/submissions"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 font-bold text-wine active:opacity-80"
+        >
+          <span>
+            {pending} new {pending === 1 ? "submission" : "submissions"} to
+            review
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+      {rows && rows.length > 0 && (
+        <StatsPanel
+          people={rows}
+          ideas={ideas}
+          country={country}
+          onCountry={setCountry}
+        />
+      )}
+
       <div className="flex flex-col gap-2">
         <input
           id="search"
@@ -496,27 +517,6 @@ function PeopleList() {
           </div>
         )}
       </div>
-
-      {pending > 0 && (
-        <Link
-          href="/submissions"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 font-bold text-wine active:opacity-80"
-        >
-          <span>
-            {pending} new {pending === 1 ? "submission" : "submissions"} to
-            review
-          </span>
-          <span aria-hidden="true">›</span>
-        </Link>
-      )}
-      {rows && rows.length > 0 && (
-        <StatsPanel
-          people={rows}
-          ideas={ideas}
-          country={country}
-          onCountry={setCountry}
-        />
-      )}
 
       {error && (
         <p
