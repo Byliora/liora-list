@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePending } from "@/lib/pending";
+import { useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Shell, signOut } from "@/components/Shell";
 import { Star } from "@/components/Star";
@@ -91,16 +92,9 @@ function SettingsCard() {
 
 function FormCard() {
   const { settings, loaded, save } = useSettings();
-  const [pending, setPending] = useState<number | null>(null);
+  const pending = usePending().total;
   const [note, setNote] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
-
-  useEffect(() => {
-    db()
-      .from("submissions")
-      .select("id", { count: "exact", head: true })
-      .then(({ count }) => setPending(count ?? 0));
-  }, []);
 
   const link = settings.form_token ? formLink(settings.form_token) : "";
 
@@ -135,7 +129,7 @@ function FormCard() {
         <h2 className="text-lg font-bold">Your By Liora form</h2>
         <Link href="/submissions" className="flex min-h-10 items-center gap-2 rounded-full border-2 border-blush px-3 text-sm font-bold">
           Submissions
-          {pending ? <span className="rounded-full bg-cream px-2 text-wine">{pending}</span> : null}
+          {pending ? <span className="rounded-full bg-[#d7263d] px-2 text-white">{pending}</span> : null}
         </Link>
       </div>
       <p className="text-sm text-cream-muted">

@@ -6,6 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Shell } from "@/components/Shell";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { db } from "@/lib/supabase";
+import { refreshPending } from "@/lib/pending";
 import { HAIR, KOSHER_LABELS, RELIGIOUS_LABELS, ageGapText, ageText, communityText, fullName, hairText, heightText, languagesText, type Language } from "@/lib/people";
 
 type Submission = {
@@ -148,6 +149,7 @@ function Inbox() {
     }
     const list = (data as Submission[]) ?? [];
     setItems(list);
+    refreshPending(); // keep the menu badge in step
     const ids = [...new Set(list.map((x) => x.person_id).filter((x): x is string => !!x))];
     if (ids.length) {
       const { data: ps } = await db().from("people").select(["id", "photo_paths", ...ALLOWED].join(",")).in("id", ids);

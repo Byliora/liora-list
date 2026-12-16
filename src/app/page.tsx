@@ -157,7 +157,6 @@ function PeopleList() {
     setViewChoice(v);
     saveSettings({ people_view: v });
   }
-  const [pending, setPending] = useState(0);
   const [ideas, setIdeas] = useState<
     { person_a: string | null; person_b: string | null }[]
   >([]);
@@ -177,10 +176,6 @@ function PeopleList() {
         return;
       }
       setRows(data as Row[]);
-      const { count } = await db()
-        .from("submissions")
-        .select("id", { count: "exact", head: true });
-      setPending(count ?? 0);
       const { data: i } = await db().from("ideas").select("person_a,person_b");
       setIdeas(i ?? []);
       // Every photo, so cards can be swiped through.
@@ -310,18 +305,6 @@ function PeopleList() {
         </Link>
       }
     >
-      {pending > 0 && (
-        <Link
-          href="/submissions"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 font-bold text-wine active:opacity-80"
-        >
-          <span>
-            {pending} new {pending === 1 ? "submission" : "submissions"} to
-            review
-          </span>
-          <span aria-hidden="true">›</span>
-        </Link>
-      )}
       {rows && rows.length > 0 && (
         <StatsPanel
           people={rows}
