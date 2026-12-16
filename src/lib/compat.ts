@@ -91,7 +91,42 @@ function level(
   return avg([close, ab, ba]);
 }
 
-const MOVE: Record<string, number> = { yes: 1, maybe: 0.6, no: 0 };
+/** Where most of the community lives in each country (latitude, longitude), to judge travel. */
+const HUB: Record<string, [number, number]> = {
+  "United Kingdom": [51.51, -0.13], // London
+  Israel: [32.08, 34.78], // Tel Aviv
+  "United States": [40.71, -74.0], // New York
+  Canada: [43.65, -79.38], // Toronto
+  Belgium: [51.22, 4.4], // Antwerp
+  France: [48.86, 2.35], // Paris
+  Netherlands: [52.37, 4.9], // Amsterdam
+  Switzerland: [47.37, 8.54], // Zurich
+  Monaco: [43.74, 7.42],
+  Germany: [52.52, 13.4], // Berlin
+  Austria: [48.21, 16.37], // Vienna
+  "South Africa": [-26.2, 28.05], // Johannesburg
+  Australia: [-37.81, 144.96], // Melbourne
+  Argentina: [-34.6, -58.38], // Buenos Aires
+  Mexico: [19.43, -99.13], // Mexico City
+};
+
+export function kmBetween(a: [number, number], b: [number, number]): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b[0] - a[0]);
+  const dLon = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** Travel between two countries, as Liora weighs it: a train ride is fine, a long flight much less so. */
+function travel(km: number): { score: number; note: string } {
+  if (km < 1000) return { score: 0.55, note: "a train or short hop away" };
+  if (km < 2000) return { score: 0.4, note: "a short flight" };
+  if (km < 5000) return { score: 0.1, note: "a 4–6 hour flight" };
+  return { score: 0.05, note: "a long-haul flight" };
+}
+
+const MOVE: Record<string, number> = { yes: 0.35, maybe: 0.15 };
 
 function location(a: CompatFields, b: CompatFields): { score: number | null; note: string } {
   if (!a.country || !b.country) return { score: null, note: "Need both countries" };
@@ -100,17 +135,21 @@ function location(a: CompatFields, b: CompatFields): { score: number | null; not
   if (a.country === b.country) {
     return { score: 0.85, note: a.city && b.city ? `${a.city} and ${b.city}` : `Both in ${a.country}` };
   }
-  // Different countries: would either of them go to the other?
-  const opens = (me: CompatFields, them: CompatFields) =>
-    Math.max(
-      me.pref_anywhere ? 0.7 : 0,
-      me.pref_countries?.includes(them.country!) ? 0.7 : 0,
-      me.can_relocate ? MOVE[me.can_relocate] * 0.7 : 0,
-    );
-  const s = Math.max(0.1, opens(a, b), opens(b, a));
-  const who = [a, b].filter((p) => p.can_relocate === "yes" || p.can_relocate === "maybe").map((p) => p.first_name);
   const where = `${a.city || a.country} and ${b.city || b.country}`;
-  return { score: s, note: who.length ? `${where}; ${who.join(" and ")} could move` : where };
+  const ha = HUB[a.country];
+  const hb = HUB[b.country];
+  const km = ha && hb ? kmBetween(ha, hb) : null;
+  const t = km != null ? travel(km) : { score: 0.3, note: "different countries" };
+  // Someone willing to move makes distance matter less.
+  // So does saying they're open to someone from there.
+  const open = (me: CompatFields, them: CompatFields) => (me.pref_anywhere || me.pref_countries?.includes(them.country!) ? 0.15 : 0);
+  const lift = Math.max(MOVE[a.can_relocate ?? ""] ?? 0, MOVE[b.can_relocate ?? ""] ?? 0, open(a, b), open(b, a));
+  const who = [a, b].filter((p) => p.can_relocate === "yes" || p.can_relocate === "maybe").map((p) => p.first_name);
+  const kmText = km != null ? `about ${Math.round(km / 50) * 50} km, ${t.note}` : t.note;
+  return {
+    score: Math.min(0.85, t.score + lift),
+    note: `${where} · ${kmText}${who.length ? ` · ${who.join(" and ")} could move` : ""}`,
+  };
 }
 
 function looks(a: CompatFields, b: CompatFields): { score: number | null; note: string } {

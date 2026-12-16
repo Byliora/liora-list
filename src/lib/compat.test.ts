@@ -26,6 +26,15 @@ assert.match(good.parts.find((p) => p.key === "common").note, /Both enjoy hiking
 const far = compatibility(sarah, { ...daniel, country: "Israel", city: "Tel Aviv", religious_level: 1, kosher_level: 1, hair: "red" }, today);
 assert.ok(far.percent < 50, `expected a weak match, got ${far.percent}`);
 
+// Distance follows travel: London–Antwerp is a train ride (55%), London–Israel a 4–6 hour flight (10%).
+const loc = (x, y) => compatibility(x, y, today).parts.find((p) => p.key === "location");
+const london = P({ first_name: "L", gender: "female", country: "United Kingdom", city: "London" });
+assert.equal(loc(london, P({ first_name: "A", gender: "male", country: "Belgium", city: "Antwerp" })).score, 0.55);
+assert.match(loc(london, P({ first_name: "A", gender: "male", country: "Belgium", city: "Antwerp" })).note, /about 3\d0 km, a train/);
+assert.equal(loc(london, P({ first_name: "T", gender: "male", country: "Israel", city: "Tel Aviv" })).score, 0.1);
+assert.equal(loc(london, P({ first_name: "N", gender: "male", country: "United States" })).score, 0.05);
+// He'd move: Israel goes from 10% to 45%
+assert.ok(Math.abs(loc(london, P({ first_name: "T", gender: "male", country: "Israel", can_relocate: "yes" })).score - 0.45) < 1e-9);
 // Almost nothing known: no number
 const empty = compatibility(P({ first_name: "A", gender: "female" }), P({ first_name: "B", gender: "male", country: "Israel" }), today);
 assert.equal(empty.percent, null);
