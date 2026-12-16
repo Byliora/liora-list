@@ -4,20 +4,22 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Shell } from "@/components/Shell";
+import { PersonSearch } from "@/components/PersonSearch";
 import { db } from "@/lib/supabase";
 import { fullName, type Idea, type Person } from "@/lib/people";
 
-type P = Pick<Person, "id" | "first_name" | "surname" | "gender">;
+type P = Pick<Person, "id" | "first_name" | "surname" | "gender" | "photo_path">;
 
 const fetchAll = () =>
   Promise.all([
     db().from("ideas").select("*").order("created_at", { ascending: false }),
-    db().from("people").select("id,first_name,surname,gender").order("first_name"),
+    db().from("people").select("id,first_name,surname,gender,photo_path").order("first_name"),
   ]);
 
 function Ideas() {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [people, setPeople] = useState<P[]>([]);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const [showArchived, setShowArchived] = useState(false);
   const [a, setA] = useState("");
   const [b, setB] = useState("");
@@ -28,7 +30,21 @@ function Ideas() {
   function apply([{ data: i, error: e1 }, { data: p }]: Awaited<ReturnType<typeof fetchAll>>) {
     if (e1) setError("Couldn't load ideas. Check your signal and reload the page.");
     setIdeas((i as Idea[]) ?? []);
-    setPeople((p as P[]) ?? []);
+    const list = (p as P[]) ?? [];
+    setPeople(list);
+    const paths = list.map((x) => x.photo_path).filter((x): x is string => !!x);
+    if (paths.length) {
+      db()
+        .storage.from("photos")
+        .createSignedUrls(paths, 60 * 10)
+        .then(({ data: signed }) => {
+          const map: Record<string, string> = {};
+          signed?.forEach((x) => {
+            if (x.path && x.signedUrl) map[x.path] = x.signedUrl;
+          });
+          setPhotos(map);
+        });
+    }
   }
   const load = () => fetchAll().then(apply);
   useEffect(() => {
@@ -66,24 +82,17 @@ function Ideas() {
     <Shell title="Ideas">
       <form onSubmit={add} className="card flex flex-col gap-3 p-4">
         <p className="font-bold">Jot down an idea</p>
-        <select id="idea-a" aria-label="First person" className="field" value={a} onChange={(e) => setA(e.target.value)}>
-          <option value="">Choose a person (optional)</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {fullName(p)}
-            </option>
-          ))}
-        </select>
-        <select id="idea-b" aria-label="Second person" className="field" value={b} onChange={(e) => setB(e.target.value)}>
-          <option value="">…and maybe (optional)</option>
-          {people
-            .filter((p) => !a || p.id !== a)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {fullName(p)}
-              </option>
-            ))}
-        </select>
+        <PersonSearch id="idea-a" label="First person" placeholder="Type a name (optional)" people={people} photos={photos} value={a} onChange={setA} />
+        <PersonSearch
+          id="idea-b"
+          label="Second person"
+          placeholder="…and maybe (type a name)"
+          // Once the first is chosen, only show people of the other gender.
+          people={people.filter((p) => p.id !== a && (!byId[a] || p.gender !== byId[a].gender))}
+          photos={photos}
+          value={b}
+          onChange={setB}
+        />
         <textarea id="idea-note" rows={3} className="field" placeholder="e.g. someone from Antwerp for Sarah?" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
         {error && <p role="alert" className="rounded-lg bg-cream px-3 py-2 font-semibold text-wine">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary">
@@ -102,21 +111,44 @@ function Ideas() {
       <ul className="flex flex-col gap-3">
         {shown.map((i) => (
           <li key={i.id} className="card flex flex-col gap-2 p-4">
-            <p className="text-lg font-bold">
-              {[i.person_a, i.person_b].filter(Boolean).map((pid, k) => (
-                <span key={pid}>
-                  {k > 0 && <span className="font-display italic text-blush"> &amp; </span>}
-                  {byId[pid!] ? (
-                    <Link href={`/person?id=${pid}`} className="underline underline-offset-4">
-                      {name(pid)}
-                    </Link>
+            {i.person_a || i.person_b ? (
+              <div className="flex items-start gap-2">
+                {[i.person_a, i.person_b].filter(Boolean).map((pid, k) => {
+                  const who = byId[pid!];
+                  const photo = who?.photo_path ? photos[who.photo_path] : undefined;
+                  const face = photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo} alt="" className="aspect-[4/5] w-full rounded-xl object-cover" />
                   ) : (
-                    name(pid)
-                  )}
-                </span>
-              ))}
-              {!i.person_a && !i.person_b && "Idea"}
-            </p>
+                    <span className="flex aspect-[4/5] w-full items-center justify-center rounded-xl bg-[linear-gradient(160deg,var(--wine-band),var(--wine-card))] font-display text-3xl italic text-blush">
+                      {who ? `${who.first_name[0]}${who.surname[0]}` : "?"}
+                    </span>
+                  );
+                  return (
+                    <div key={pid} className="contents">
+                      {k > 0 && (
+                        <span aria-hidden="true" className="self-center pb-6 font-display text-3xl italic text-blush">
+                          &amp;
+                        </span>
+                      )}
+                      {who ? (
+                        <Link href={`/person?id=${pid}`} className="flex w-[42%] min-w-0 max-w-40 flex-col gap-1 active:opacity-80">
+                          {face}
+                          <span className="truncate text-center font-bold">{name(pid)}</span>
+                        </Link>
+                      ) : (
+                        <div className="flex w-[42%] min-w-0 max-w-40 flex-col gap-1 opacity-60">
+                          {face}
+                          <span className="truncate text-center font-bold">{name(pid)}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-lg font-bold">Idea</p>
+            )}
             {i.note && <p className="whitespace-pre-wrap">{i.note}</p>}
             <div className="flex items-center justify-between text-sm text-cream-muted">
               <span>{new Date(i.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>

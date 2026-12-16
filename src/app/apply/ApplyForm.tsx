@@ -2,7 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { AGE_CEIL, AGE_FLOOR, AgeRange, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
 import { Wordmark } from "@/components/Wordmark";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { prepareJpeg } from "@/lib/photo";
@@ -12,8 +13,11 @@ import {
   COUNTRIES,
   KOSHER_LABELS,
   RELIGIOUS_LABELS,
+  ageOf,
   ageText,
   cleanInstagram,
+  cleanTraits,
+  type Person,
   cmToFtIn,
   ftInToCm,
 } from "@/lib/people";
@@ -44,14 +48,14 @@ type Answers = {
   contact_email: string | null;
   description: string | null;
   looking_for: string | null;
-  pref_age_min: number | null;
-  pref_age_max: number | null;
+  pref_age_younger: number | null;
+  pref_age_older: number | null;
   pref_religious: number[] | null;
   pref_kosher: number[] | null;
   pref_community: string[] | null;
   pref_countries: string[] | null;
   pref_anywhere: boolean;
-};
+} & Pick<Person, "occupation" | "education" | "career_history" | "hobbies" | "hobbies_more" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits">;
 
 const EMPTY: Answers = {
   first_name: "",
@@ -76,13 +80,26 @@ const EMPTY: Answers = {
   contact_email: null,
   description: null,
   looking_for: null,
-  pref_age_min: null,
-  pref_age_max: null,
+  pref_age_younger: null,
+  pref_age_older: null,
   pref_religious: null,
   pref_kosher: null,
   pref_community: null,
   pref_countries: null,
   pref_anywhere: false,
+  occupation: null,
+  education: null,
+  career_history: null,
+  hobbies: null,
+  hobbies_more: null,
+  traits: null,
+  languages: null,
+  origins: null,
+  can_relocate: null,
+  hair: null,
+  looks_importance: null,
+  pref_hair: null,
+  pref_traits: null,
 };
 
 function Page({ children }: { children: ReactNode }) {
@@ -179,7 +196,16 @@ export function ApplyForm() {
         surname: a.surname.trim(),
         date_of_birth: useYear ? null : a.date_of_birth,
         birth_year: useYear ? a.birth_year : null,
+        occupation: a.occupation?.trim() || null,
+        education: a.education?.trim() || null,
+        career_history: a.career_history?.trim() || null,
+        hobbies_more: a.hobbies_more?.trim() || null,
+        origins: a.origins?.trim() || null,
+        traits: cleanTraits(a.traits),
+        pref_traits: cleanTraits(a.pref_traits),
+        languages: a.languages?.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim() })) || null,
       };
+      if (!answers.languages?.length) answers.languages = null;
       const { error: subErr } = await supabase.rpc("submit_profile", {
         t: token,
         p: answers,
@@ -336,9 +362,18 @@ export function ApplyForm() {
             value={a.community}
             onChange={(v) => set("community", v)}
           />
+          <AboutExtras v={a} set={set} you />
           <Field label="A little about you">
-            <textarea id="description" rows={4} className="field" placeholder="Work or learning, personality, what matters to you" {...text("description")} />
+            <textarea id="description" rows={4} className="field" placeholder="Personality, what matters to you" {...text("description")} />
           </Field>
+        </Section>
+
+        <Section title="Work and studies">
+          <WorkFields v={a} set={set} you />
+        </Section>
+
+        <Section title="Hobbies">
+          <HobbyFields v={a} set={set} you />
         </Section>
 
         <Section title="Contact details">
@@ -379,13 +414,15 @@ export function ApplyForm() {
         </Section>
 
         <Section title="What you're looking for">
-          <AgeRange
-            min={a.pref_age_min}
-            max={a.pref_age_max}
-            onChange={(lo, hi) => {
-              set("pref_age_min", lo == null || lo <= AGE_FLOOR ? null : lo);
-              set("pref_age_max", hi == null || hi >= AGE_CEIL ? null : hi);
+          <AgeGap
+            younger={a.pref_age_younger}
+            older={a.pref_age_older}
+            ownAge={ageOf({ date_of_birth: useYear ? null : a.date_of_birth, birth_year: useYear ? a.birth_year : null, approx_age: null })?.age ?? null}
+            onChange={(y, o) => {
+              set("pref_age_younger", y);
+              set("pref_age_older", o);
             }}
+            you
           />
           <ChipPicker
             legend="Religious level you'd be happy with"
@@ -405,6 +442,7 @@ export function ApplyForm() {
             value={a.pref_community}
             onChange={(v) => set("pref_community", v)}
           />
+          <LookingExtras v={a} set={set} you />
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-cream-muted">Where they could live</legend>
             <button

@@ -11,7 +11,8 @@ import { PhotoCropper } from "@/components/PhotoCropper";
 import { PossibleMatches } from "./PossibleMatches";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
-import { AGE_CEIL, AGE_FLOOR, AgeRange, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
 import {
   COMMUNITIES,
   COUNTRIES,
@@ -22,8 +23,12 @@ import {
   instagramUrl,
   linkedinUrl,
   STATUSES,
+  ageOf,
   ageText,
+  cleanTraits,
   cmToFtIn,
+  hairText,
+  languagesText,
   ftInToCm,
   fullName,
   phoneDigits,
@@ -55,6 +60,21 @@ const EMPTY: Draft = {
   linkedin: null,
   pref_age_min: null,
   pref_age_max: null,
+  pref_age_younger: null,
+  pref_age_older: null,
+  pref_hair: null,
+  looks_importance: null,
+  pref_traits: null,
+  occupation: null,
+  education: null,
+  career_history: null,
+  hobbies: null,
+  hobbies_more: null,
+  traits: null,
+  languages: null,
+  origins: null,
+  can_relocate: null,
+  hair: null,
   pref_religious: null,
   pref_kosher: null,
   pref_community: null,
@@ -263,7 +283,21 @@ export function PersonForm() {
         date_of_birth: ageMode === "dob" ? draft.date_of_birth : null,
         birth_year: ageMode === "year" ? draft.birth_year : null,
         approx_age: ageMode === "approx" ? draft.approx_age : null,
+        occupation: draft.occupation?.trim() || null,
+        education: draft.education?.trim() || null,
+        career_history: draft.career_history?.trim() || null,
+        hobbies_more: draft.hobbies_more?.trim() || null,
+        origins: draft.origins?.trim() || null,
+        traits: cleanTraits(draft.traits),
+        pref_traits: cleanTraits(draft.pref_traits),
+        languages: draft.languages?.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim() })) || null,
       };
+      if (!clean.languages?.length) clean.languages = null;
+      // Once an age gap is set, the old fixed range is no longer needed.
+      if (clean.pref_age_younger != null || clean.pref_age_older != null) {
+        clean.pref_age_min = null;
+        clean.pref_age_max = null;
+      }
       let personId = id;
       if (isNew) {
         const { data, error } = await db().from("people").insert(clean).select("id").single();
@@ -366,6 +400,7 @@ export function PersonForm() {
               <StatusPill status={draft.status} />
               <ZodiacBadge dob={draft.date_of_birth} size="lg" />
               <span className="text-cream-muted">{[ageText(draft) && `Age ${ageText(draft)}`, draft.city].filter(Boolean).join(" · ")}</span>
+              {draft.occupation && <span className="text-sm">{draft.occupation}</span>}
               {(draft.religious_level || draft.kosher_level || draft.community?.length) ? (
                 <span className="text-sm text-cream-muted">
                   {[draft.religious_level && RELIGIOUS_LABELS[draft.religious_level], draft.kosher_level && KOSHER_LABELS[draft.kosher_level], communityText(draft.community)].filter(Boolean).join(" · ")}
@@ -382,6 +417,27 @@ export function PersonForm() {
             </span>
             <ContactButtons phone={draft.contact_phone || draft.phone} email={draft.contact_email || draft.email} />
           </div>)}
+          {(draft.traits?.length || draft.education || draft.hobbies?.length || draft.languages?.length || draft.origins || draft.hair || draft.can_relocate) ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              {[
+                ["Describes", draft.traits?.join(" · ")],
+                ["Studied", draft.education],
+                ["Hobbies", draft.hobbies?.join(", ")],
+                ["Languages", languagesText(draft.languages)],
+                ["Origins", draft.origins],
+                ["Hair", hairText(draft.hair)],
+                ["Could move", draft.can_relocate ? { yes: "Yes", maybe: "Maybe", no: "No" }[draft.can_relocate] : ""],
+                ["Looking for", draft.pref_traits?.join(" · ")],
+              ]
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-cream-muted">{k}</dt>
+                    <dd className="break-words">{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          ) : null}
           <SocialButtons instagram={draft.instagram} linkedin={draft.linkedin} />
         </div>
       )}
@@ -624,24 +680,44 @@ export function PersonForm() {
         </Section>
 
         <Section title="About">
+          <AboutExtras v={draft} set={set} />
           <Field label="Short description">
             <textarea id="description" rows={4} className="field" {...text("description")} />
           </Field>
+        </Section>
+
+        <Section title="Work and studies">
+          <WorkFields v={draft} set={set} />
+        </Section>
+
+        <Section title="Hobbies">
+          <HobbyFields v={draft} set={set} />
         </Section>
 
         <Section title="Looking for">
           <p className="text-sm text-cream-muted">
             Tick what they&apos;d be happy with. These choices drive the Possible matches list below.
           </p>
-          <AgeRange
-            min={draft.pref_age_min}
-            max={draft.pref_age_max}
-            onChange={(lo, hi) => {
-              // Either end of the slider means "no limit on that side".
-              set("pref_age_min", lo == null || lo <= AGE_FLOOR ? null : lo);
-              set("pref_age_max", hi == null || hi >= AGE_CEIL ? null : hi);
+          <AgeGap
+            younger={draft.pref_age_younger}
+            older={draft.pref_age_older}
+            ownAge={
+              ageOf({
+                date_of_birth: ageMode === "dob" ? draft.date_of_birth : null,
+                birth_year: ageMode === "year" ? draft.birth_year : null,
+                approx_age: ageMode === "approx" ? draft.approx_age : null,
+              })?.age ?? null
+            }
+            onChange={(y, o) => {
+              set("pref_age_younger", y);
+              set("pref_age_older", o);
             }}
           />
+          {draft.pref_age_younger == null && draft.pref_age_older == null && (draft.pref_age_min != null || draft.pref_age_max != null) && (
+            <p className="text-sm text-cream-muted">
+              Saved earlier as ages {draft.pref_age_min ?? "any"} to {draft.pref_age_max ?? "any"}. Set a gap above to replace it.
+            </p>
+          )}
           <ChipPicker
             legend="Religious level"
             options={Object.entries(RELIGIOUS_LABELS).map(([v, l]) => ({ value: Number(v), label: l }))}
@@ -660,6 +736,7 @@ export function PersonForm() {
             value={draft.pref_community}
             onChange={(v) => set("pref_community", v)}
           />
+          <LookingExtras v={draft} set={set} />
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-cream-muted">Location</legend>
             <button

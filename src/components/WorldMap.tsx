@@ -8,6 +8,8 @@ import world from "world-atlas/countries-110m.json";
 
 /** Our country names → names used in the map data. */
 const MAP_NAME: Record<string, string> = { "United States": "United States of America" };
+/** Countries too small for this map's outlines: placed by longitude, latitude. */
+const POINT: Record<string, [number, number]> = { Monaco: [7.42, 43.74] };
 
 type Props = {
   counts: Record<string, number>;
@@ -41,8 +43,9 @@ export function WorldMap({ counts, selected, onSelect }: Props) {
   const dots = entries
     .map(([country, n]) => {
       const f = byName.get(MAP_NAME[country] ?? country) as Feature | undefined;
-      if (!f) return null;
-      const xy = projection(geoCentroid(f));
+      const at = POINT[country] ?? (f ? geoCentroid(f) : null);
+      if (!at) return null;
+      const xy = projection(at);
       if (!xy) return null;
       return { country, n, x: xy[0], y: xy[1] };
     })
