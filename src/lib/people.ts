@@ -190,6 +190,7 @@ export const COUNTRIES = [
   "France",
   "Netherlands",
   "Switzerland",
+  "Monaco",
   "Germany",
   "Austria",
   "South Africa",
