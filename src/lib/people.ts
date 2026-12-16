@@ -113,6 +113,9 @@ export type Person = {
   photo_path: string | null;
   /** All photos, main first. photo_path always mirrors the first one. */
   photo_paths: string[] | null;
+  /** Private link for them to update their own form (see UpdateLinkCard). */
+  edit_token: string | null;
+  edit_token_at: string | null;
   created_at: string;
   updated_at: string;
 };

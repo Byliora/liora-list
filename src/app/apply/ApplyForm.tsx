@@ -116,7 +116,11 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 export function ApplyForm() {
-  const token = useSearchParams().get("t") ?? "";
+  const params = useSearchParams();
+  // ?t= is Liora's open form for anyone; ?e= is one person's own link to update their profile.
+  const editToken = params.get("e") ?? "";
+  const isUpdate = !!editToken;
+  const token = editToken || (params.get("t") ?? "");
   const [open, setOpen] = useState<boolean | null>(null);
   const [a, setA] = useState<Answers>(EMPTY);
   const [useYear, setUseYear] = useState(false);
@@ -134,8 +138,20 @@ export function ApplyForm() {
   const validLink = !!supabase && /^[0-9a-f-]{36}$/i.test(token);
   useEffect(() => {
     if (!validLink) return;
+    if (isUpdate) {
+      supabase!.rpc("profile_for_edit", { t: token }).then(({ data }) => {
+        if (data && typeof data === "object") {
+          const saved = data as Partial<Answers>;
+          const known = Object.fromEntries(Object.entries(saved).filter(([k]) => k in EMPTY)) as Partial<Answers>;
+          setA({ ...EMPTY, ...known, pref_anywhere: !!saved.pref_anywhere, first_name: saved.first_name ?? "", surname: saved.surname ?? "" });
+          setUseYear(!saved.date_of_birth && !!saved.birth_year);
+          setOpen(true);
+        } else setOpen(false);
+      });
+      return;
+    }
     supabase!.rpc("form_is_open", { t: token }).then(({ data }) => setOpen(data === true));
-  }, [token, validLink]);
+  }, [token, validLink, isUpdate]);
 
   function set<K extends keyof Answers>(key: K, value: Answers[K]) {
     setA((x) => ({ ...x, [key]: value }));
@@ -206,7 +222,7 @@ export function ApplyForm() {
         languages: a.languages?.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim() })) || null,
       };
       if (!answers.languages?.length) answers.languages = null;
-      const { error: subErr } = await supabase.rpc("submit_profile", {
+      const { error: subErr } = await supabase.rpc(isUpdate ? "submit_profile_update" : "submit_profile", {
         t: token,
         p: answers,
         photos: paths.length ? paths : null,
@@ -241,8 +257,12 @@ export function ApplyForm() {
   if (!validLink || !open) {
     return (
       <Page>
-        <p className="font-display text-3xl italic leading-tight text-blush">This form isn&apos;t open right now.</p>
-        <p className="text-cream-muted">The link may be old or switched off. Please ask Liora for a new one.</p>
+        <p className="font-display text-3xl italic leading-tight text-blush">
+          {isUpdate ? "This link has already been used or has run out." : "This form isn't open right now."}
+        </p>
+        <p className="text-cream-muted">
+          {isUpdate ? "If you'd like to change anything else, please ask Liora for a new link." : "The link may be old or switched off. Please ask Liora for a new one."}
+        </p>
       </Page>
     );
   }
@@ -250,7 +270,9 @@ export function ApplyForm() {
     return (
       <Page>
         <p className="font-display text-4xl italic leading-tight text-blush">Thank you.</p>
-        <p className="max-w-[34ch] text-lg">Your details have been sent to Liora. She&apos;ll be in touch.</p>
+        <p className="max-w-[34ch] text-lg">
+          {isUpdate ? "Your changes have been sent to Liora." : "Your details have been sent to Liora. She'll be in touch."}
+        </p>
         <p className="text-cream-muted">You can close this page now.</p>
       </Page>
     );
@@ -272,11 +294,23 @@ export function ApplyForm() {
           onCancel={() => setCropQueue((q) => q.slice(1))}
         />
       )}
-      <p className="relative font-display text-3xl italic leading-tight text-blush">Tell Liora about yourself.</p>
-      <p className="relative text-cream-muted">
-        Fill in as much as you&apos;re comfortable with. Only first name, surname and gender are needed. Your details go
-        privately to Liora to help her find you a match.
-      </p>
+      {isUpdate ? (
+        <>
+          <p className="relative font-display text-3xl italic leading-tight text-blush">Your details with Liora.</p>
+          <p className="relative text-cream-muted">
+            Here&apos;s what Liora has for you so far. Please check it, change anything that&apos;s out of date and add anything
+            missing, then send it back. This link is just for you and works once.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="relative font-display text-3xl italic leading-tight text-blush">Tell Liora about yourself.</p>
+          <p className="relative text-cream-muted">
+            Fill in as much as you&apos;re comfortable with. Only first name, surname and gender are needed. Your details go
+            privately to Liora to help her find you a match.
+          </p>
+        </>
+      )}
 
       <form onSubmit={submit} className="relative flex flex-col gap-3" noValidate>
         <Section title="About you" open>
@@ -467,7 +501,8 @@ export function ApplyForm() {
           </Field>
         </Section>
 
-        <Section title={`Photos${photos.length ? ` (${photos.length})` : ""}`}>
+        <Section title={`${isUpdate ? "New photos" : "Photos"}${photos.length ? ` (${photos.length})` : ""}`}>
+          {isUpdate && <p className="text-sm text-cream-muted">Liora keeps the photos she already has. Add new ones here if you like.</p>}
           {photos.length > 0 && (
             <ul className="grid grid-cols-3 gap-2">
               {photos.map((p, i) => (

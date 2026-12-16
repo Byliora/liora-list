@@ -9,6 +9,7 @@ import { db } from "@/lib/supabase";
 import { prepareJpeg } from "@/lib/photo";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { PossibleMatches } from "./PossibleMatches";
+import { UpdateLinkCard } from "./UpdateLinkCard";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
@@ -89,6 +90,8 @@ const EMPTY: Draft = {
   private_notes: null,
   photo_path: null,
   photo_paths: null,
+  edit_token: null,
+  edit_token_at: null,
 };
 
 
@@ -274,8 +277,12 @@ export function PersonForm() {
           return;
         }
       }
-      const clean: Draft = {
-        ...draft,
+      // The update link is managed by its own card, never by Save.
+      const { edit_token: _t, edit_token_at: _a, ...rest } = draft;
+      void _t;
+      void _a;
+      const clean: Omit<Draft, "edit_token" | "edit_token_at"> = {
+        ...rest,
         country,
         first_name: draft.first_name.trim(),
         surname: draft.surname.trim(),
@@ -440,6 +447,18 @@ export function PersonForm() {
           ) : null}
           <SocialButtons instagram={draft.instagram} linkedin={draft.linkedin} />
         </div>
+      )}
+
+      {!isNew && id && (
+        <UpdateLinkCard
+          personId={id}
+          token={draft.edit_token}
+          tokenAt={draft.edit_token_at}
+          greetName={(draft.contact_who && draft.contact_who !== "single" && draft.contact_name) || draft.first_name}
+          firstName={draft.first_name}
+          phone={draft.contact_phone || draft.phone}
+          onChange={(t, at) => setDraft((d) => ({ ...d, edit_token: t, edit_token_at: at }))}
+        />
       )}
 
       {!isNew && id && <PossibleMatches me={{ ...draft, id }} />}

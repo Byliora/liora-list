@@ -59,3 +59,9 @@ export function formLink(token: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return `${origin}/apply/?t=${token}`;
 }
+
+/** A person's own private link to check and update their profile. */
+export function updateLink(token: string): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/apply/?e=${token}`;
+}
