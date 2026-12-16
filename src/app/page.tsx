@@ -101,7 +101,6 @@ const KEY = "people-list-view";
 type Saved = {
   q: string;
   gender: "all" | "male" | "female";
-  avail: Avail;
   sort: Sort;
   filters: Filters;
 };
@@ -121,7 +120,6 @@ const UNAVAILABLE = new Set<string>([
   "Married",
   "Withdrawn",
 ]);
-type Avail = "available" | "all" | "unavailable";
 
 function PeopleList() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -132,7 +130,6 @@ function PeopleList() {
   const [gender, setGender] = useState<"all" | "male" | "female">(
     saved.gender ?? "all",
   );
-  const [avail, setAvail] = useState<Avail>(saved.avail ?? "all");
   const [sort, setSort] = useState<Sort>(saved.sort ?? "young");
   const [filters, setFilters] = useState<Filters>({
     ...NO_FILTERS,
@@ -146,12 +143,12 @@ function PeopleList() {
     try {
       sessionStorage.setItem(
         KEY,
-        JSON.stringify({ q, gender, avail, sort, filters } satisfies Saved),
+        JSON.stringify({ q, gender, sort, filters } satisfies Saved),
       );
     } catch {
       /* private mode: fine, just not remembered */
     }
-  }, [q, gender, avail, sort, filters]);
+  }, [q, gender, sort, filters]);
   const [country, setCountry] = useState<string | null>(null);
   const { settings, save: saveSettings } = useSettings();
   const [viewChoice, setViewChoice] = useState<"cards" | "list" | null>(null);
@@ -227,8 +224,6 @@ function PeopleList() {
     const today = new Date();
     const list = rows.filter((r) => {
       if (gender !== "all" && r.gender !== gender) return false;
-      if (avail === "available" && UNAVAILABLE.has(r.status)) return false;
-      if (avail === "unavailable" && !UNAVAILABLE.has(r.status)) return false;
       if (f.statuses?.length && !f.statuses.includes(r.status)) return false;
       if (
         needle &&
@@ -299,7 +294,7 @@ function PeopleList() {
         fullName(a).localeCompare(fullName(b))
       );
     });
-  }, [rows, q, gender, avail, country, filters, sort]);
+  }, [rows, q, gender, country, filters, sort]);
   const free = shown.filter((r) => !UNAVAILABLE.has(r.status));
   const away = shown.filter((r) => UNAVAILABLE.has(r.status));
 
@@ -343,29 +338,6 @@ function PeopleList() {
               aria-pressed={gender === g}
               onClick={() => setGender(g)}
               className={`min-h-11 rounded-xl text-base font-bold ${gender === g ? "bg-cream text-wine" : "text-cream-muted"}`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        <div
-          className="grid grid-cols-3 rounded-2xl border border-wine-line p-1"
-          role="group"
-          aria-label="Availability"
-        >
-          {(
-            [
-              ["available", "Available"],
-              ["all", "All"],
-              ["unavailable", "Unavailable"],
-            ] as const
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={avail === v}
-              onClick={() => setAvail(v)}
-              className={`min-h-11 rounded-xl text-sm font-bold ${avail === v ? "bg-cream text-wine" : "text-cream-muted"}`}
             >
               {l}
             </button>

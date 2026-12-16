@@ -5,15 +5,20 @@ import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Shell } from "@/components/Shell";
 import { PersonSearch } from "@/components/PersonSearch";
+import { CompatCard, CompatPill } from "@/components/CompatCard";
+import { compatibility, type CompatFields } from "@/lib/compat";
 import { db } from "@/lib/supabase";
 import { fullName, type Idea, type Person } from "@/lib/people";
 
-type P = Pick<Person, "id" | "first_name" | "surname" | "gender" | "photo_path">;
+type P = Pick<Person, "id" | "surname" | "photo_path"> & CompatFields;
+
+const FIELDS =
+  "id,first_name,surname,gender,photo_path,date_of_birth,birth_year,approx_age,country,city,height_cm,religious_level,kosher_level,community,hair,can_relocate,languages,hobbies,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere,pref_hair";
 
 const fetchAll = () =>
   Promise.all([
     db().from("ideas").select("*").order("created_at", { ascending: false }),
-    db().from("people").select("id,first_name,surname,gender,photo_path").order("first_name"),
+    db().from("people").select(FIELDS).order("first_name"),
   ]);
 
 function Ideas() {
@@ -93,6 +98,7 @@ function Ideas() {
           value={b}
           onChange={setB}
         />
+        {byId[a] && byId[b] && <CompatCard compat={compatibility(byId[a], byId[b])} />}
         <textarea id="idea-note" rows={3} className="field" placeholder="e.g. someone from Antwerp for Sarah?" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
         {error && <p role="alert" className="rounded-lg bg-cream px-3 py-2 font-semibold text-wine">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary">
@@ -148,6 +154,9 @@ function Ideas() {
               </div>
             ) : (
               <p className="text-lg font-bold">Idea</p>
+            )}
+            {i.person_a && i.person_b && byId[i.person_a] && byId[i.person_b] && byId[i.person_a].gender !== byId[i.person_b].gender && (
+              <CompatPill compat={compatibility(byId[i.person_a], byId[i.person_b])} />
             )}
             {i.note && <p className="whitespace-pre-wrap">{i.note}</p>}
             <div className="flex items-center justify-between text-sm text-cream-muted">

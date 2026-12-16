@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx src/lib/people.test.ts && tsx src/lib/match.test.ts"
+    "test": "tsx src/lib/people.test.ts && tsx src/lib/match.test.ts && tsx src/lib/compat.test.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",

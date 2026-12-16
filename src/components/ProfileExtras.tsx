@@ -92,7 +92,7 @@ export function WorkFields({ v, set, you = false }: { v: Pick<Person, WorkKeys>;
   );
 }
 
-type HobbyKeys = "hobbies" | "hobbies_more";
+type HobbyKeys = "hobbies";
 
 export function HobbyFields({ v, set, you = false }: { v: Pick<Person, HobbyKeys>; set: Setter<HobbyKeys>; you?: boolean }) {
   const [own, setOwn] = useState("");
@@ -150,17 +150,6 @@ export function HobbyFields({ v, set, you = false }: { v: Pick<Person, HobbyKeys
           Add
         </button>
       </div>
-      <Field label={you ? "Tell Liora more about what you love doing" : "More about their hobbies"}>
-        <textarea
-          id="hobbies_more"
-          rows={3}
-          className="field"
-          maxLength={800}
-          placeholder="e.g. Runs a half marathon every year, plays guitar at shul events"
-          value={v.hobbies_more ?? ""}
-          onChange={(e) => set("hobbies_more", e.target.value || null)}
-        />
-      </Field>
     </>
   );
 }
