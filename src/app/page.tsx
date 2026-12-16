@@ -47,6 +47,8 @@ type Row = Pick<
   | "can_relocate"
   | "languages"
   | "occupation"
+  | "education"
+  | "hobbies"
   | "created_at"
 >;
 
@@ -168,7 +170,7 @@ function PeopleList() {
       const { data, error } = await db()
         .from("people")
         .select(
-          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,photo_paths,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,created_at",
+          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,photo_paths,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,education,hobbies,created_at",
         )
         .order("first_name");
       if (error) {
@@ -230,7 +232,9 @@ function PeopleList() {
       if (f.statuses?.length && !f.statuses.includes(r.status)) return false;
       if (
         needle &&
-        !`${fullName(r)} ${r.occupation ?? ""}`.toLowerCase().includes(needle)
+        !`${fullName(r)} ${r.occupation ?? ""} ${r.education ?? ""} ${(r.hobbies ?? []).join(" ")}`
+          .toLowerCase()
+          .includes(needle)
       )
         return false;
       if (country && r.country !== country) return false;
@@ -315,11 +319,11 @@ function PeopleList() {
         <input
           id="search"
           type="search"
-          placeholder="Search by name or job"
+          placeholder="Search name, job, studies or hobby"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="field"
-          aria-label="Search by name or job"
+          aria-label="Search name, job, studies or hobby"
         />
         <div
           className="grid grid-cols-3 rounded-2xl border border-wine-line p-1"
@@ -627,7 +631,10 @@ function PeopleList() {
                         />
                         {photo ? (
                           <PhotoCarousel
-                            urls={(r.photo_paths?.length ? r.photo_paths : [r.photo_path!])
+                            urls={(r.photo_paths?.length
+                              ? r.photo_paths
+                              : [r.photo_path!]
+                            )
                               .map((x) => photos[x])
                               .filter(Boolean)}
                           />

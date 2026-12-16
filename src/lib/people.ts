@@ -90,6 +90,13 @@ export type Person = {
   /** Top 3 traits they're looking for. */
   pref_traits: string[] | null;
   occupation: string | null;
+  /** What and where they studied (degree, seminary, yeshiva, courses). */
+  education: string | null;
+  /** Past jobs, studies and experience. */
+  career_history: string | null;
+  hobbies: string[] | null;
+  /** More about their hobbies, in their own words. */
+  hobbies_more: string | null;
   /** Top 3 words they'd use to describe themselves. */
   traits: string[] | null;
   languages: Language[] | null;
@@ -141,6 +148,12 @@ export function languagesText(langs: Language[] | null | undefined): string {
     .map((l) => `${l.name} (${LANGUAGE_LEVELS.find((x) => x.key === l.level)?.label ?? l.level})`)
     .join(", ");
 }
+
+export const COMMON_HOBBIES = [
+  "Gym", "Running", "Football", "Tennis", "Swimming", "Hiking", "Yoga", "Dancing",
+  "Cooking", "Baking", "Hosting", "Travel", "Reading", "Torah learning", "Music", "Singing",
+  "Art", "Photography", "Films and TV", "Theatre", "Volunteering", "Fashion", "Gaming", "Nature",
+];
 
 export const RELOCATE_LABELS: Record<"yes" | "maybe" | "no", string> = {
   yes: "Yes",

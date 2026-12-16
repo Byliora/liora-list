@@ -12,7 +12,7 @@ import { PossibleMatches } from "./PossibleMatches";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
-import { AboutExtras, LookingExtras } from "@/components/ProfileExtras";
+import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
 import {
   COMMUNITIES,
   COUNTRIES,
@@ -66,6 +66,10 @@ const EMPTY: Draft = {
   looks_importance: null,
   pref_traits: null,
   occupation: null,
+  education: null,
+  career_history: null,
+  hobbies: null,
+  hobbies_more: null,
   traits: null,
   languages: null,
   origins: null,
@@ -280,6 +284,9 @@ export function PersonForm() {
         birth_year: ageMode === "year" ? draft.birth_year : null,
         approx_age: ageMode === "approx" ? draft.approx_age : null,
         occupation: draft.occupation?.trim() || null,
+        education: draft.education?.trim() || null,
+        career_history: draft.career_history?.trim() || null,
+        hobbies_more: draft.hobbies_more?.trim() || null,
         origins: draft.origins?.trim() || null,
         traits: cleanTraits(draft.traits),
         pref_traits: cleanTraits(draft.pref_traits),
@@ -410,10 +417,12 @@ export function PersonForm() {
             </span>
             <ContactButtons phone={draft.contact_phone || draft.phone} email={draft.contact_email || draft.email} />
           </div>)}
-          {(draft.traits?.length || draft.languages?.length || draft.origins || draft.hair || draft.can_relocate) ? (
+          {(draft.traits?.length || draft.education || draft.hobbies?.length || draft.languages?.length || draft.origins || draft.hair || draft.can_relocate) ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               {[
                 ["Describes", draft.traits?.join(" · ")],
+                ["Studied", draft.education],
+                ["Hobbies", draft.hobbies?.join(", ")],
                 ["Languages", languagesText(draft.languages)],
                 ["Origins", draft.origins],
                 ["Hair", hairText(draft.hair)],
@@ -675,6 +684,14 @@ export function PersonForm() {
           <Field label="Short description">
             <textarea id="description" rows={4} className="field" {...text("description")} />
           </Field>
+        </Section>
+
+        <Section title="Work and studies">
+          <WorkFields v={draft} set={set} />
+        </Section>
+
+        <Section title="Hobbies">
+          <HobbyFields v={draft} set={set} />
         </Section>
 
         <Section title="Looking for">

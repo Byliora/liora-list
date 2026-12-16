@@ -13,6 +13,10 @@ alter table public.people add column if not exists languages jsonb;
 alter table public.people add column if not exists origins text;
 alter table public.people add column if not exists can_relocate text;
 alter table public.people add column if not exists hair text;
+alter table public.people add column if not exists education text;
+alter table public.people add column if not exists career_history text;
+alter table public.people add column if not exists hobbies text[];
+alter table public.people add column if not exists hobbies_more text;
 
 alter table public.people drop constraint if exists people_extras_check;
 alter table public.people add constraint people_extras_check check (
@@ -25,6 +29,7 @@ alter table public.people add constraint people_extras_check check (
   and (traits is null or cardinality(traits) <= 3)
   and (pref_traits is null or cardinality(pref_traits) <= 3)
   and (languages is null or jsonb_typeof(languages) = 'array')
+  and (hobbies is null or cardinality(hobbies) <= 20)
 );
 
 -- Turn old fixed age ranges ("25 to 30") into a gap from their own age, where their age is known.

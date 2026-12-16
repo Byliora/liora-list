@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
-import { AboutExtras, LookingExtras } from "@/components/ProfileExtras";
+import { AboutExtras, HobbyFields, LookingExtras, WorkFields } from "@/components/ProfileExtras";
 import { Wordmark } from "@/components/Wordmark";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { prepareJpeg } from "@/lib/photo";
@@ -55,7 +55,7 @@ type Answers = {
   pref_community: string[] | null;
   pref_countries: string[] | null;
   pref_anywhere: boolean;
-} & Pick<Person, "occupation" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits">;
+} & Pick<Person, "occupation" | "education" | "career_history" | "hobbies" | "hobbies_more" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits">;
 
 const EMPTY: Answers = {
   first_name: "",
@@ -88,6 +88,10 @@ const EMPTY: Answers = {
   pref_countries: null,
   pref_anywhere: false,
   occupation: null,
+  education: null,
+  career_history: null,
+  hobbies: null,
+  hobbies_more: null,
   traits: null,
   languages: null,
   origins: null,
@@ -193,6 +197,9 @@ export function ApplyForm() {
         date_of_birth: useYear ? null : a.date_of_birth,
         birth_year: useYear ? a.birth_year : null,
         occupation: a.occupation?.trim() || null,
+        education: a.education?.trim() || null,
+        career_history: a.career_history?.trim() || null,
+        hobbies_more: a.hobbies_more?.trim() || null,
         origins: a.origins?.trim() || null,
         traits: cleanTraits(a.traits),
         pref_traits: cleanTraits(a.pref_traits),
@@ -359,6 +366,14 @@ export function ApplyForm() {
           <Field label="A little about you">
             <textarea id="description" rows={4} className="field" placeholder="Personality, what matters to you" {...text("description")} />
           </Field>
+        </Section>
+
+        <Section title="Work and studies">
+          <WorkFields v={a} set={set} you />
+        </Section>
+
+        <Section title="Hobbies">
+          <HobbyFields v={a} set={set} you />
         </Section>
 
         <Section title="Contact details">

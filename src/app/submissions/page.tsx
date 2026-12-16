@@ -24,7 +24,7 @@ const ALLOWED = [
   "first_name", "surname", "gender", "date_of_birth", "birth_year", "height_cm", "country", "city", "area",
   "religious_level", "kosher_level", "community", "phone", "email", "instagram", "linkedin", "contact_who",
   "contact_name", "contact_phone", "contact_email", "description", "looking_for", "pref_age_min", "pref_age_max",
-  "pref_age_younger", "pref_age_older", "pref_hair", "looks_importance", "pref_traits", "occupation", "traits",
+  "pref_age_younger", "pref_age_older", "pref_hair", "looks_importance", "pref_traits", "occupation", "education", "career_history", "hobbies", "hobbies_more", "traits",
   "languages", "origins", "can_relocate", "hair", "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
 ] as const;
 
@@ -114,7 +114,15 @@ function Inbox() {
           .filter((l) => l.name)
           .slice(0, 8);
       } else delete person.languages;
-      for (const k of ["occupation", "origins"]) if (typeof person[k] === "string") person[k] = (person[k] as string).slice(0, 120);
+      for (const [k, n] of [["occupation", 120], ["origins", 120], ["education", 600], ["career_history", 1200], ["hobbies_more", 800]] as const) {
+        if (typeof person[k] === "string") person[k] = (person[k] as string).slice(0, n);
+        else delete person[k];
+      }
+      if (Array.isArray(person.hobbies)) {
+        const h = (person.hobbies as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 40)).slice(0, 20);
+        if (h.length) person.hobbies = h;
+        else delete person.hobbies;
+      } else delete person.hobbies;
       const { data: created, error } = await db().from("people").insert(person).select("id").single();
       if (error) throw error;
 
@@ -201,6 +209,10 @@ function Inbox() {
             ["Instagram", s(p.instagram) ? `@${s(p.instagram)}` : null],
             ["LinkedIn", s(p.linkedin)],
             ["Does", s(p.occupation)],
+            ["Studied", s(p.education)],
+            ["Work so far", s(p.career_history)],
+            ["Hobbies", Array.isArray(p.hobbies) ? (p.hobbies as string[]).join(", ") || null : null],
+            ["More on hobbies", s(p.hobbies_more)],
             ["Describes self", Array.isArray(p.traits) ? (p.traits as string[]).join(" · ") : null],
             ["Languages", Array.isArray(p.languages) ? languagesText(p.languages as Language[]) || null : null],
             ["Origins", s(p.origins)],
