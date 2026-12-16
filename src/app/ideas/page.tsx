@@ -157,43 +157,6 @@ function Ideas() {
         </button>
       </form>
 
-      {suggestions.length > 0 && (
-        <section className="card flex flex-col gap-3 p-4" aria-label="Best potential">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-display text-2xl italic text-blush">Best potential</h2>
-            <p className="text-sm text-cream-muted">Available pairs you haven&apos;t tried yet, with the most in common first.</p>
-          </div>
-          <ul className="flex flex-col gap-4">
-            {suggestions.slice(0, moreSuggestions ? 15 : 3).map(({ w, m, compat }) => (
-              <li key={`${w.id}-${m.id}`} className="flex flex-col gap-2 border-t border-wine-line pt-3 first:border-0 first:pt-0">
-                <div className="flex items-center gap-3">
-                  {[w, m].map((x, k) => (
-                    <Link key={x.id} href={`/person?id=${x.id}`} className="flex min-w-0 flex-1 items-center gap-2 active:opacity-80">
-                      {k === 1 && (
-                        <span aria-hidden="true" className="font-display text-xl italic text-blush">
-                          &amp;
-                        </span>
-                      )}
-                      {face(x, "h-14 w-12 shrink-0 rounded-lg text-sm")}
-                      <span className="truncate text-sm font-bold">{fullName(x)}</span>
-                    </Link>
-                  ))}
-                </div>
-                <CompatPill compat={compat} />
-                <button type="button" className="btn-ghost !min-h-11 self-start text-sm" onClick={() => saveSuggestion(w.id, m.id)}>
-                  Save as idea
-                </button>
-              </li>
-            ))}
-          </ul>
-          {suggestions.length > 3 && (
-            <button type="button" className="self-start text-sm text-cream-muted underline underline-offset-4" onClick={() => setMoreSuggestions((v) => !v)}>
-              {moreSuggestions ? "Show fewer" : `Show more (${Math.min(15, suggestions.length) - 3})`}
-            </button>
-          )}
-        </section>
-      )}
-
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{showArchived ? "Archived" : "Current ideas"}</h2>
         <select id="idea-order" aria-label="Order" className="field !min-h-10 w-auto !py-1 text-sm" value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
@@ -260,6 +223,44 @@ function Ideas() {
           </li>
         ))}
       </ul>
+
+      {!showArchived && suggestions.length > 0 && (
+        <section className="card flex flex-col gap-3 p-4" aria-label="Suggested matches">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-display text-2xl italic text-blush">Suggested matches</h2>
+            <p className="text-sm text-cream-muted">Pairs the app found that aren&apos;t in your ideas yet, with the most potential first.</p>
+          </div>
+          <ul className="flex flex-col gap-4">
+            {suggestions.slice(0, moreSuggestions ? 15 : 3).map(({ w, m, compat }) => (
+              <li key={`${w.id}-${m.id}`} className="flex flex-col gap-2 border-t border-wine-line pt-3 first:border-0 first:pt-0">
+                <div className="flex items-center gap-3">
+                  {[w, m].map((x, k) => (
+                    <Link key={x.id} href={`/person?id=${x.id}`} className="flex min-w-0 flex-1 items-center gap-2 active:opacity-80">
+                      {k === 1 && (
+                        <span aria-hidden="true" className="font-display text-xl italic text-blush">
+                          &amp;
+                        </span>
+                      )}
+                      {face(x, "h-14 w-12 shrink-0 rounded-lg text-sm")}
+                      <span className="truncate text-sm font-bold">{fullName(x)}</span>
+                    </Link>
+                  ))}
+                </div>
+                <CompatPill compat={compat} />
+                <button type="button" className="btn-ghost !min-h-11 self-start text-sm" onClick={() => saveSuggestion(w.id, m.id)}>
+                  Save as idea
+                </button>
+              </li>
+            ))}
+          </ul>
+          {suggestions.length > 3 && (
+            <button type="button" className="self-start text-sm text-cream-muted underline underline-offset-4" onClick={() => setMoreSuggestions((v) => !v)}>
+              {moreSuggestions ? "Show fewer" : `Show more (${Math.min(15, suggestions.length) - 3})`}
+            </button>
+          )}
+        </section>
+      )}
+
     </Shell>
   );
 }
