@@ -56,4 +56,13 @@ assert.equal(part(sarah, daniel, "personality").score, null);
 assert.equal(part({ ...sarah, wants_kids: "yes" }, { ...daniel, wants_kids: "no" }, "family").score, 0);
 assert.equal(part({ ...sarah, wants_kids: "yes", smokes: false }, { ...daniel, wants_kids: "yes", smokes: false }, "family").score, 1);
 assert.match(part({ ...sarah, smokes: false }, { ...daniel, smokes: true }, "family").note, /Daniel smokes, Sarah doesn't/);
+// Him taller is a plus, even with no hair details
+const her = P({ first_name: "Jo", gender: "female", height_cm: 165 });
+const him = P({ first_name: "Sam", gender: "male", height_cm: 177 });
+assert.equal(part(her, him, "looks").score, 1);
+assert.match(part(her, him, "looks").note, /Sam is 12 cm taller/);
+assert.equal(part({ ...her, height_cm: 180 }, him, "looks").score, 0.2);
+assert.equal(part({ ...her, height_cm: 177 }, him, "looks").score, 0.6);
+// One level missing but it fits a wish: say so, not "Need both levels"
+assert.match(part({ ...her, kosher_level: 4 }, { ...him, pref_kosher: [4] }, "kosher").note, /Fits what they're looking for · add Sam's level/);
 console.log("compatibility checks passed");

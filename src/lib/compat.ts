@@ -100,6 +100,17 @@ function level(
   return avg([close, ab, ba]);
 }
 
+/** Explains a level score, including when only one level is filled in but it fits a wish. */
+function levelNote(x: number | null, y: number | null, a: CompatFields, b: CompatFields, wish: "pref_religious" | "pref_kosher"): string {
+  if (x && y) return x === y ? "Same level" : `${Math.abs(x - y)} step${Math.abs(x - y) === 1 ? "" : "s"} apart`;
+  const fits = (me: CompatFields, lvl: number | null) => (me[wish]?.length && lvl != null ? me[wish]!.includes(lvl) : null);
+  const ab = fits(a, y);
+  const ba = fits(b, x);
+  if (ab == null && ba == null) return "Need both levels";
+  const missing = x ? b.first_name : a.first_name;
+  return `${ab === false || ba === false ? "Outside what they're looking for" : "Fits what they're looking for"} · add ${missing}'s level`;
+}
+
 /** Where most of the community lives in each country (latitude, longitude), to judge travel. */
 const HUB: Record<string, [number, number]> = {
   "United Kingdom": [51.51, -0.13], // London
@@ -173,7 +184,12 @@ function looks(a: CompatFields, b: CompatFields): { score: number | null; note: 
   const ba = b.pref_hair?.length && a.hair ? (b.pref_hair.includes(a.hair) ? 1 : 0) : null;
   const hab = tallEnough(a, b);
   const hba = tallEnough(b, a);
-  const score = avg([ab, ba, hab, hba]);
+  // Him taller than her is a plus; the same height is fine; her taller counts against.
+  const man = a.gender === "male" ? a : b.gender === "male" ? b : null;
+  const woman = man === a ? b : man === b ? a : null;
+  const taller =
+    man && woman && man.height_cm && woman.height_cm ? (man.height_cm > woman.height_cm ? 1 : man.height_cm === woman.height_cm ? 0.6 : 0.2) : null;
+  const score = avg([ab, ba, hab, hba, taller]);
   const notes: string[] = [];
   if (hab === 0) notes.push(`${b.first_name} is under ${a.first_name}'s minimum height`);
   if (hba === 0) notes.push(`${a.first_name} is under ${b.first_name}'s minimum height`);
@@ -184,8 +200,8 @@ function looks(a: CompatFields, b: CompatFields): { score: number | null; note: 
   if (ba === 0) notes.push(`${b.first_name} prefers other than ${hairText(a.hair).toLowerCase()} hair`);
   if (a.height_cm && b.height_cm) {
     const d = Math.abs(a.height_cm - b.height_cm);
-    const taller = a.height_cm > b.height_cm ? a : b;
-    notes.push(d === 0 ? "Same height" : `${taller.first_name} is ${d} cm taller`);
+    const tallest = a.height_cm > b.height_cm ? a : b;
+    notes.push(d === 0 ? "Same height" : `${tallest.first_name} is ${d} cm taller`);
   }
   return { score, note: notes.join(" · ") || "Add hair and their type" };
 }
@@ -308,13 +324,13 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
       key: "religious",
       label: "Religious level",
       score: level(a.religious_level, b.religious_level, a.pref_religious, b.pref_religious),
-      note: a.religious_level && b.religious_level ? (a.religious_level === b.religious_level ? "Same level" : `${Math.abs(a.religious_level - b.religious_level)} step${Math.abs(a.religious_level - b.religious_level) === 1 ? "" : "s"} apart`) : "Need both levels",
+      note: levelNote(a.religious_level, b.religious_level, a, b, "pref_religious"),
     },
     {
       key: "kosher",
       label: "Kosher",
       score: level(a.kosher_level, b.kosher_level, a.pref_kosher, b.pref_kosher),
-      note: a.kosher_level && b.kosher_level ? (a.kosher_level === b.kosher_level ? "Same level" : `${Math.abs(a.kosher_level - b.kosher_level)} step${Math.abs(a.kosher_level - b.kosher_level) === 1 ? "" : "s"} apart`) : "Need both levels",
+      note: levelNote(a.kosher_level, b.kosher_level, a, b, "pref_kosher"),
     },
     { key: "location", label: "Distance", score: loc.score, note: loc.note },
     { key: "looks", label: "Physical", score: lk.score, note: lk.note },
