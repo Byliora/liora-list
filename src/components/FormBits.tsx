@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { COMMON_LANGUAGES, HAIR, ageGapText, cmToFtIn, LANGUAGE_LEVELS, RELOCATE_LABELS, type Language } from "@/lib/people";
+import { COMMON_LANGUAGES, HAIR, ageGapText, cmToFtIn, ftInToCm, LANGUAGE_LEVELS, RELOCATE_LABELS, type Language } from "@/lib/people";
 
 // Form building blocks shared by the private profile form and the public "By Liora" form.
 
@@ -620,26 +620,49 @@ export function KidsPicker({ value, onChange, you = false }: { value: number | n
   );
 }
 
-/** A minimum height in cm, with feet and inches shown alongside. */
+/** A minimum height, typed in cm or in feet and inches, like the Height field. */
 export function MinHeight({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
   const ft = value ? cmToFtIn(value) : null;
   return (
-    <Field label={label} hint={ft ? `${value} cm = ${ft.ft}ft ${ft.inch}in. Leave empty for no minimum.` : "In cm, e.g. 175. Leave empty for no minimum."}>
-      <input
-        id="pref_height_min"
-        type="number"
-        inputMode="numeric"
-        min={120}
-        max={220}
-        placeholder="cm"
-        className="field"
-        value={value ?? ""}
-        onChange={(e) => {
-          const n = e.target.value === "" ? null : Number(e.target.value);
-          onChange(n);
-        }}
-      />
-    </Field>
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm text-cream-muted">{label}</legend>
+      <div className="grid grid-cols-3 gap-2">
+        <input
+          id="pref_height_min"
+          type="number"
+          inputMode="numeric"
+          placeholder="cm"
+          className="field"
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+          aria-label="Minimum height in cm"
+        />
+        <input
+          id="pref_height_min_ft"
+          type="number"
+          inputMode="numeric"
+          placeholder="ft"
+          className="field"
+          value={ft?.ft ?? ""}
+          onChange={(e) => {
+            const f = Number(e.target.value || 0);
+            onChange(f ? ftInToCm(f, ft?.inch ?? 0) : null);
+          }}
+          aria-label="Minimum height feet"
+        />
+        <input
+          id="pref_height_min_in"
+          type="number"
+          inputMode="numeric"
+          placeholder="in"
+          className="field"
+          value={ft?.inch ?? ""}
+          onChange={(e) => onChange(ftInToCm(ft?.ft ?? 5, Number(e.target.value || 0)))}
+          aria-label="Minimum height inches"
+        />
+      </div>
+      <span className="text-sm text-cream-muted">{ft ? `${value} cm = ${ft.ft}ft ${ft.inch}in` : "Leave empty for no minimum."}</span>
+    </fieldset>
   );
 }
 
