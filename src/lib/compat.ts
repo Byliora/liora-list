@@ -123,6 +123,8 @@ const HUB: Record<string, [number, number]> = {
   Switzerland: [47.37, 8.54], // Zurich
   Monaco: [43.74, 7.42],
   Italy: [41.9, 12.5], // Rome
+  Spain: [40.42, -3.7], // Madrid
+  Luxembourg: [49.61, 6.13],
   Germany: [52.52, 13.4], // Berlin
   Austria: [48.21, 16.37], // Vienna
   "South Africa": [-26.2, 28.05], // Johannesburg
