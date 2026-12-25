@@ -236,6 +236,7 @@ export const COUNTRIES = [
   "Netherlands",
   "Switzerland",
   "Monaco",
+  "Italy",
   "Germany",
   "Austria",
   "South Africa",
