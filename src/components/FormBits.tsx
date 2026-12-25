@@ -401,7 +401,7 @@ export function LanguagesPicker({
               <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
               <select
                 aria-label={`How well: ${r.name}`}
-                className="h-10 rounded-lg border border-wine-line bg-wine-card px-2 text-sm text-cream"
+                className="h-10 rounded-lg border-0 bg-transparent px-2 text-right text-sm text-cream-muted"
                 value={r.level}
                 onChange={(e) => update(rows.map((x, k) => (k === i ? { ...x, level: e.target.value as Language["level"] } : x)))}
               >
