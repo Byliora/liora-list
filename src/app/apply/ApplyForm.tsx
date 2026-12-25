@@ -409,7 +409,7 @@ export function ApplyForm() {
           <LevelSlider id="religious_level" label="Religious level" labels={RELIGIOUS_LABELS} value={a.religious_level} onChange={(v) => set("religious_level", v)} />
           <LevelSlider id="kosher_level" label="Kosher" labels={KOSHER_LABELS} value={a.kosher_level} onChange={(v) => set("kosher_level", v)} />
           <ChipPicker
-            legend="Type (tick all that apply)"
+            legend="Jewish community (tick all that apply)"
             hint=" "
             options={COMMUNITIES.map((c) => ({ value: c.key as string, label: c.label }))}
             value={a.community}
@@ -491,7 +491,7 @@ export function ApplyForm() {
             onChange={(v) => set("pref_kosher", v)}
           />
           <ChipPicker
-            legend="Type you'd be happy with"
+            legend="Jewish community you'd be happy with"
             options={COMMUNITIES.map((c) => ({ value: c.key as string, label: c.label }))}
             value={a.pref_community}
             onChange={(v) => set("pref_community", v)}

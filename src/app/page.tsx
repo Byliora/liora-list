@@ -447,7 +447,7 @@ function PeopleList() {
               onChange={(v) => setF("kosher", v)}
             />
             <ChipPicker
-              legend="Type"
+              legend="Jewish community"
               hint=" "
               options={COMMUNITIES.map((c) => ({
                 value: c.key as string,

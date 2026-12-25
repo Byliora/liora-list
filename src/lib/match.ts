@@ -36,7 +36,7 @@ export const CRITERIA: { key: CriterionKey; label: string }[] = [
   { key: "age", label: "Age" },
   { key: "religious", label: "Religious" },
   { key: "kosher", label: "Kosher" },
-  { key: "type", label: "Type" },
+  { key: "type", label: "Community" },
   { key: "hair", label: "Hair" },
   { key: "height", label: "Height" },
   { key: "language", label: "Language" },

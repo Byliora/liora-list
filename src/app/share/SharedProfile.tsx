@@ -173,7 +173,7 @@ export function SharedProfile() {
           rows={[
             ["Religious level", p.religious_level ? RELIGIOUS_LABELS[p.religious_level] : null],
             ["Kosher", p.kosher_level ? KOSHER_LABELS[p.kosher_level] : null],
-            ["Community", communityText(p.community ?? null) || null],
+            ["Jewish community", communityText(p.community ?? null) || null],
             ["Born in", p.birthplace],
             ["Nationality", p.nationality],
             ["Origins", p.origins],

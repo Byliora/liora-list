@@ -670,7 +670,7 @@ export function PersonForm() {
           />
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Type (tick all that apply)</legend>
+            <legend className="mb-1 text-sm text-cream-muted">Jewish community (tick all that apply)</legend>
             <div className="grid grid-cols-2 gap-2">
               {COMMUNITIES.map((c) => {
                 const on = draft.community?.includes(c.key) ?? false;
@@ -794,7 +794,7 @@ export function PersonForm() {
             onChange={(v) => set("pref_kosher", v)}
           />
           <ChipPicker
-            legend="Type"
+            legend="Jewish community"
             options={COMMUNITIES.map((c) => ({ value: c.key as string, label: c.label }))}
             value={draft.pref_community}
             onChange={(v) => set("pref_community", v)}

@@ -320,7 +320,7 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
     { key: "looks", label: "Physical", score: lk.score, note: lk.note },
     { key: "family", label: "Children and lifestyle", score: fam.score, note: fam.note },
     { key: "personality", label: "Personality", score: pers.score, note: pers.note },
-    { key: "type", label: "Type", score: t, note: t == null ? "Need both types" : t >= 1 ? "A good fit" : t > 0.5 ? "Different, may be fine" : "Not what they asked for" },
+    { key: "type", label: "Jewish community", score: t, note: t == null ? "Need both communities" : t >= 1 ? "A good fit" : t > 0.5 ? "Different, may be fine" : "Not what they asked for" },
     { key: "common", label: "In common", score: cm.score, note: cm.note },
   ];
   let sum = 0;
