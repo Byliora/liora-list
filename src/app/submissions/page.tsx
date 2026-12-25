@@ -7,7 +7,7 @@ import { Shell } from "@/components/Shell";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { db } from "@/lib/supabase";
 import { refreshPending } from "@/lib/pending";
-import { HAIR, KOSHER_LABELS, RELIGIOUS_LABELS, ageGapText, ageText, communityText, fullName, hairText, heightText, languagesText, type Language } from "@/lib/people";
+import { HAIR, KOSHER_LABELS, RELIGIOUS_LABELS, WANTS_KIDS_LABELS, ageGapText, ageText, communityText, fullName, hairText, heightText, kidsText, languagesText, type Language } from "@/lib/people";
 
 type Submission = {
   id: string;
@@ -41,14 +41,24 @@ const ROW_KEYS: Record<string, string[]> = {
   "Work so far": ["career_history"],
   Hobbies: ["hobbies"],
   "More on hobbies": ["hobbies_more"],
-  "Describes self": ["traits"],
+  "Born in": ["birthplace"],
+  Nationality: ["nationality"],
+  "Top 5 traits": ["traits"],
   Languages: ["languages"],
   Origins: ["origins"],
   "Could move": ["can_relocate"],
   Hair: ["hair"],
+  Children: ["kids"],
+  "Wants children": ["wants_kids"],
+  Smokes: ["smokes"],
   About: ["description"],
   "Age gap": ["pref_age_younger", "pref_age_older"],
-  "Top 3 wanted": ["pref_traits"],
+  "Top 5 wanted": ["pref_traits"],
+  "Min. height": ["pref_height_min"],
+  "Partner speaks": ["pref_languages"],
+  "Turn-ons": ["turn_ons"],
+  "Turn-offs": ["turn_offs"],
+  "Missing before": ["missed_before"],
   "Looks matter": ["looks_importance"],
   "Hair type": ["pref_hair"],
   "Looking for": ["looking_for"],
@@ -76,7 +86,7 @@ function cleanAnswers(p: Record<string, unknown>, update: boolean): Record<strin
   if (person.gender === null) delete person.gender;
   for (const k of ["traits", "pref_traits"]) {
     if (!has(k)) continue;
-    const t = Array.isArray(person[k]) ? (person[k] as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.slice(0, 60)).slice(0, 3) : [];
+    const t = Array.isArray(person[k]) ? (person[k] as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 60)).filter((x, i, all) => all.indexOf(x) === i).slice(0, 5) : [];
     person[k] = t.length ? t : null;
   }
   if (has("hair") && !HAIR.some((h) => h.key === person.hair)) delete person.hair;
@@ -85,6 +95,15 @@ function cleanAnswers(p: Record<string, unknown>, update: boolean): Record<strin
     person.pref_hair = h.length ? h : null;
   }
   if (has("can_relocate") && !["yes", "maybe", "no"].includes(person.can_relocate as string)) delete person.can_relocate;
+  if (has("wants_kids") && !["yes", "maybe", "no"].includes(person.wants_kids as string)) delete person.wants_kids;
+  if (has("smokes") && typeof person.smokes !== "boolean") delete person.smokes;
+  if (has("kids") && !(typeof person.kids === "number" && Number.isInteger(person.kids) && person.kids >= 0 && person.kids <= 20)) delete person.kids;
+  if (has("pref_height_min") && !(typeof person.pref_height_min === "number" && person.pref_height_min >= 120 && person.pref_height_min <= 220)) delete person.pref_height_min;
+  if (has("pref_height_min")) person.pref_height_min = Math.round(person.pref_height_min as number);
+  if (has("pref_languages")) {
+    const l = Array.isArray(person.pref_languages) ? (person.pref_languages as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 40)).slice(0, 10) : [];
+    person.pref_languages = l.length ? l : null;
+  }
   for (const k of ["looks_importance", "pref_age_younger", "pref_age_older"]) {
     if (!has(k)) continue;
     const n = person[k];
@@ -102,7 +121,7 @@ function cleanAnswers(p: Record<string, unknown>, update: boolean): Record<strin
       : [];
     person.languages = l.length ? l : null;
   }
-  for (const [k, n] of [["occupation", 120], ["origins", 120], ["education", 600], ["career_history", 1200], ["hobbies_more", 800]] as const) {
+  for (const [k, n] of [["occupation", 120], ["origins", 120], ["birthplace", 120], ["nationality", 120], ["turn_ons", 600], ["turn_offs", 600], ["missed_before", 800], ["education", 600], ["career_history", 1200], ["hobbies_more", 800]] as const) {
     if (!has(k)) continue;
     if (typeof person[k] === "string") person[k] = (person[k] as string).slice(0, n);
     else delete person[k];
@@ -121,6 +140,7 @@ const ALLOWED = [
   "contact_name", "contact_phone", "contact_email", "description", "looking_for", "pref_age_min", "pref_age_max",
   "pref_age_younger", "pref_age_older", "pref_hair", "looks_importance", "pref_traits", "occupation", "education", "career_history", "hobbies", "hobbies_more", "traits",
   "languages", "origins", "can_relocate", "hair", "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
+  "birthplace", "nationality", "kids", "wants_kids", "smokes", "turn_ons", "turn_offs", "missed_before", "pref_languages", "pref_height_min",
 ] as const;
 
 const BY: Record<string, string> = { single: "the single", parent: "a parent", other: "someone else" };
@@ -329,16 +349,26 @@ function Inbox() {
             ["Work so far", s(p.career_history)],
             ["Hobbies", Array.isArray(p.hobbies) ? (p.hobbies as string[]).join(", ") || null : null],
             ["More on hobbies", s(p.hobbies_more)],
-            ["Describes self", Array.isArray(p.traits) ? (p.traits as string[]).join(" · ") : null],
+            ["Born in", s(p.birthplace)],
+            ["Nationality", s(p.nationality)],
+            ["Top 5 traits", Array.isArray(p.traits) ? (p.traits as string[]).map((t, i) => `${i + 1}. ${t}`).join("  ") : null],
             ["Languages", Array.isArray(p.languages) ? languagesText(p.languages as Language[]) || null : null],
             ["Origins", s(p.origins)],
             ["Could move", s(p.can_relocate) ? { yes: "Yes", maybe: "Maybe", no: "No" }[p.can_relocate as string] ?? null : null],
             ["Hair", hairText(s(p.hair)) || null],
+            ["Children", typeof p.kids === "number" ? kidsText(p.kids) : null],
+            ["Wants children", s(p.wants_kids) ? WANTS_KIDS_LABELS[p.wants_kids as "yes" | "maybe" | "no"] ?? null : null],
+            ["Smokes", typeof p.smokes === "boolean" ? (p.smokes ? "Yes" : "No") : null],
             ["About", s(p.description)],
             ["Age gap", typeof p.pref_age_younger === "number" || typeof p.pref_age_older === "number"
               ? ageGapText(typeof p.pref_age_younger === "number" ? p.pref_age_younger : null, typeof p.pref_age_older === "number" ? p.pref_age_older : null)
               : null],
-            ["Top 3 wanted", Array.isArray(p.pref_traits) ? (p.pref_traits as string[]).join(" · ") : null],
+            ["Top 5 wanted", Array.isArray(p.pref_traits) ? (p.pref_traits as string[]).map((t, i) => `${i + 1}. ${t}`).join("  ") : null],
+            ["Min. height", typeof p.pref_height_min === "number" ? `${p.pref_height_min} cm` : null],
+            ["Partner speaks", Array.isArray(p.pref_languages) ? (p.pref_languages as string[]).join(", ") || null : null],
+            ["Turn-ons", s(p.turn_ons)],
+            ["Turn-offs", s(p.turn_offs)],
+            ["Missing before", s(p.missed_before)],
             ["Looks matter", typeof p.looks_importance === "number" ? `${p.looks_importance} / 10` : null],
             ["Hair type", Array.isArray(p.pref_hair) ? HAIR.filter((h) => (p.pref_hair as string[]).includes(h.key)).map((h) => h.label).join(", ") || null : null],
             ["Looking for", s(p.looking_for)],

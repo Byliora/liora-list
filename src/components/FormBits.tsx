@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { COMMON_LANGUAGES, HAIR, ageGapText, LANGUAGE_LEVELS, RELOCATE_LABELS, type Language } from "@/lib/people";
+import { useState, type ReactNode } from "react";
+import { COMMON_LANGUAGES, HAIR, ageGapText, cmToFtIn, LANGUAGE_LEVELS, RELOCATE_LABELS, type Language } from "@/lib/people";
 
 // Form building blocks shared by the private profile form and the public "By Liora" form.
 
@@ -348,6 +348,7 @@ export function TopThree({
   );
 }
 
+/** Tap a language to add it, then say how well. Rare ones can still be typed in. */
 export function LanguagesPicker({
   value,
   onChange,
@@ -357,61 +358,258 @@ export function LanguagesPicker({
   onChange: (v: Language[] | null) => void;
   legend?: string;
 }) {
+  const [own, setOwn] = useState("");
   const rows = value ?? [];
   const update = (next: Language[]) => onChange(next.length ? next : null);
+  const has = (n: string) => rows.some((r) => r.name.trim().toLowerCase() === n.toLowerCase());
+  const toggle = (n: string) =>
+    has(n) ? update(rows.filter((r) => r.name.trim().toLowerCase() !== n.toLowerCase())) : update([...rows, { name: n, level: rows.length ? "fluent" : "native" }]);
+  const extra = rows.filter((r) => r.name.trim() && !COMMON_LANGUAGES.some((c) => c.toLowerCase() === r.name.trim().toLowerCase()));
+  function addOwn() {
+    const n = own.trim().slice(0, 40);
+    if (n && !has(n) && rows.length < 10) update([...rows, { name: n, level: rows.length ? "fluent" : "native" }]);
+    setOwn("");
+  }
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
-      <datalist id="language-list">
-        {COMMON_LANGUAGES.map((l) => (
-          <option key={l} value={l} />
-        ))}
-      </datalist>
-      {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
+      <div className="flex flex-wrap gap-2">
+        {[...COMMON_LANGUAGES, ...extra.map((r) => r.name)].map((n) => {
+          const on = has(n);
+          return (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(n)}
+              className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${on ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
+            >
+              {on ? "✓ " : ""}
+              {n}
+            </button>
+          );
+        })}
+      </div>
+      {rows.filter((r) => r.name.trim()).length > 0 && (
+        <ul className="mt-1 flex flex-col gap-2">
+          {rows.map((r, i) =>
+            r.name.trim() ? (
+              <li key={r.name + i} className="flex flex-col gap-1.5 rounded-xl border border-wine-line p-2.5">
+                <span className="font-semibold">{r.name}</span>
+                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`How well: ${r.name}`}>
+                  {LANGUAGE_LEVELS.map((l) => (
+                    <button
+                      key={l.key}
+                      type="button"
+                      aria-pressed={r.level === l.key}
+                      onClick={() => update(rows.map((x, k) => (k === i ? { ...x, level: l.key } : x)))}
+                      className={`min-h-10 rounded-lg border-2 px-1 text-sm font-semibold ${r.level === l.key ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      )}
+      {rows.length < 10 && (
+        <div className="flex gap-2">
           <input
-            id={`language_${i}`}
-            className="field min-w-0"
-            list="language-list"
+            id="language_own"
+            className="field min-w-0 flex-1"
+            maxLength={40}
             autoCapitalize="words"
-            placeholder="Language"
-            aria-label={`Language ${i + 1}`}
-            value={r.name}
-            onChange={(e) => update(rows.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
+            placeholder="Another language"
+            aria-label="Add another language"
+            value={own}
+            onChange={(e) => setOwn(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addOwn();
+              }
+            }}
           />
-          <select
-            id={`language_${i}_level`}
-            className="field w-auto min-w-0"
-            aria-label={`How well, language ${i + 1}`}
-            value={r.level}
-            onChange={(e) => update(rows.map((x, k) => (k === i ? { ...x, level: e.target.value as Language["level"] } : x)))}
-          >
-            {LANGUAGE_LEVELS.map((l) => (
-              <option key={l.key} value={l.key}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="min-h-11 min-w-11 rounded-lg border border-wine-line text-cream-muted"
-            aria-label={`Remove language ${i + 1}`}
-            onClick={() => update(rows.filter((_, k) => k !== i))}
-          >
-            ×
+          <button type="button" onClick={addOwn} className="min-h-12 shrink-0 rounded-xl border-2 border-wine-line px-4 font-semibold">
+            Add
           </button>
         </div>
-      ))}
-      {rows.length < 8 && (
-        <button
-          type="button"
-          className="self-start min-h-11 rounded-full border-2 border-wine-line px-4 text-sm font-semibold"
-          onClick={() => update([...rows, { name: "", level: rows.length ? "fluent" : "native" }])}
-        >
-          + Add a language
-        </button>
       )}
     </fieldset>
+  );
+}
+
+/**
+ * Pick up to `max` from a list, in order of importance. Each choice shows its rank,
+ * and can be moved up, moved down or removed.
+ */
+export function RankedPicker({
+  id,
+  legend,
+  hint,
+  options,
+  value,
+  onChange,
+  max = 5,
+}: {
+  id: string;
+  legend: string;
+  hint?: string;
+  options: string[];
+  value: string[] | null;
+  onChange: (v: string[] | null) => void;
+  max?: number;
+}) {
+  const chosen = value ?? [];
+  const update = (next: string[]) => onChange(next.length ? next : null);
+  const move = (i: number, by: number) => {
+    const j = i + by;
+    if (j < 0 || j >= chosen.length) return;
+    const next = [...chosen];
+    [next[i], next[j]] = [next[j], next[i]];
+    update(next);
+  };
+  const full = chosen.length >= max;
+  return (
+    <fieldset className="flex flex-col gap-2" id={id}>
+      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      {hint && <span className="-mt-1 text-sm italic text-blush">{hint}</span>}
+      {chosen.length > 0 && (
+        <ol className="flex flex-col gap-1.5" aria-label={`${legend}, in order`}>
+          {chosen.map((t, i) => (
+            <li key={t} className="flex items-center gap-2 rounded-xl bg-cream py-1 pl-2 pr-1 text-wine">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wine text-sm font-bold text-cream" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                <span className="sr-only">Number {i + 1}: </span>
+                {t}
+              </span>
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${t} up`} className="h-10 w-10 rounded-lg text-lg disabled:opacity-25">
+                ↑
+              </button>
+              <button type="button" disabled={i === chosen.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${t} down`} className="h-10 w-10 rounded-lg text-lg disabled:opacity-25">
+                ↓
+              </button>
+              <button type="button" onClick={() => update(chosen.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="h-10 w-10 rounded-lg text-xl">
+                ×
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <span className="text-sm text-cream-muted" aria-live="polite">
+        {full ? `All ${max} chosen. Remove one to pick another.` : `${chosen.length} of ${max} chosen`}
+      </span>
+      <div className="flex flex-wrap gap-2">
+        {options
+          .filter((o) => !chosen.includes(o))
+          .map((o) => (
+            <button
+              key={o}
+              type="button"
+              disabled={full}
+              onClick={() => update([...chosen, o])}
+              className="min-h-11 rounded-full border-2 border-wine-line px-4 text-sm font-semibold disabled:opacity-40"
+            >
+              {o}
+            </button>
+          ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** A row of buttons where one (or none) is chosen; tap again to clear. */
+export function Choice<T extends string | boolean | number>({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(value === o.value ? null : o.value)}
+            className={`min-h-12 rounded-xl border-2 px-1 font-semibold ${value === o.value ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Do they have children, and how many. 0 = none. */
+export function KidsPicker({ value, onChange, you = false }: { value: number | null; onChange: (v: number | null) => void; you?: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Choice
+        legend={you ? "Do you have children?" : "Do they have children?"}
+        options={[
+          { value: "no", label: "No" },
+          { value: "yes", label: "Yes" },
+        ]}
+        value={value == null ? null : value === 0 ? "no" : "yes"}
+        onChange={(v) => onChange(v == null ? null : v === "no" ? 0 : Math.max(1, value ?? 1))}
+      />
+      {value != null && value > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm text-cream-muted">How many?</legend>
+          <div className="grid grid-cols-6 gap-2">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={value === n}
+                aria-label={n === 6 ? "6 or more" : String(n)}
+                onClick={() => onChange(n)}
+                className={`min-h-11 rounded-xl border-2 font-bold ${value === n ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
+              >
+                {n === 6 ? "6+" : n}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+/** A minimum height in cm, with feet and inches shown alongside. */
+export function MinHeight({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
+  const ft = value ? cmToFtIn(value) : null;
+  return (
+    <Field label={label} hint={ft ? `${value} cm = ${ft.ft}ft ${ft.inch}in. Leave empty for no minimum.` : "In cm, e.g. 175. Leave empty for no minimum."}>
+      <input
+        id="pref_height_min"
+        type="number"
+        inputMode="numeric"
+        min={120}
+        max={220}
+        placeholder="cm"
+        className="field"
+        value={value ?? ""}
+        onChange={(e) => {
+          const n = e.target.value === "" ? null : Number(e.target.value);
+          onChange(n);
+        }}
+      />
+    </Field>
   );
 }
 

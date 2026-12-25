@@ -13,6 +13,8 @@ import { UpdateLinkCard } from "./UpdateLinkCard";
 import { ShareProfileCard } from "./ShareProfileCard";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
+import { GoldDot } from "@/components/GoldDot";
+import { RejectionHistory } from "./RejectionHistory";
 import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
 import { AboutExtras, HobbyFields, LookingExtras, OriginsField, WorkFields } from "@/components/ProfileExtras";
 import {
@@ -30,7 +32,9 @@ import {
   cleanTraits,
   cmToFtIn,
   hairText,
+  kidsText,
   languagesText,
+  WANTS_KIDS_LABELS,
   ftInToCm,
   fullName,
   phoneDigits,
@@ -67,6 +71,17 @@ const EMPTY: Draft = {
   pref_hair: null,
   looks_importance: null,
   pref_traits: null,
+  pref_height_min: null,
+  pref_languages: null,
+  turn_ons: null,
+  turn_offs: null,
+  missed_before: null,
+  birthplace: null,
+  nationality: null,
+  kids: null,
+  wants_kids: null,
+  smokes: null,
+  gold: false,
   occupation: null,
   education: null,
   career_history: null,
@@ -296,6 +311,13 @@ export function PersonForm() {
         career_history: draft.career_history?.trim() || null,
         hobbies_more: draft.hobbies_more?.trim() || null,
         origins: draft.origins?.trim() || null,
+        birthplace: draft.birthplace?.trim() || null,
+        nationality: draft.nationality?.trim() || null,
+        turn_ons: draft.turn_ons?.trim() || null,
+        turn_offs: draft.turn_offs?.trim() || null,
+        missed_before: draft.missed_before?.trim() || null,
+        pref_height_min: draft.pref_height_min != null && draft.pref_height_min >= 120 && draft.pref_height_min <= 220 ? Math.round(draft.pref_height_min) : null,
+        pref_languages: draft.pref_languages?.length ? draft.pref_languages : null,
         traits: cleanTraits(draft.traits),
         pref_traits: cleanTraits(draft.pref_traits),
         languages: draft.languages?.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim() })) || null,
@@ -379,6 +401,7 @@ export function PersonForm() {
   return (
     <Shell
       title={isNew ? "Add a person" : fullName(draft) || "Person"}
+      titleAfter={!isNew ? <GoldDot on={draft.gold} className="!h-3.5 !w-3.5 -translate-y-0.5" /> : null}
       back={{ href: "/", label: "People" }}
     >
       {cropQueue[0] && (
@@ -425,17 +448,23 @@ export function PersonForm() {
             </span>
             <ContactButtons phone={draft.contact_phone || draft.phone} email={draft.contact_email || draft.email} />
           </div>)}
-          {(draft.traits?.length || draft.education || draft.hobbies?.length || draft.languages?.length || draft.origins || draft.hair || draft.can_relocate) ? (
+          {(draft.traits?.length || draft.education || draft.hobbies?.length || draft.languages?.length || draft.origins || draft.hair || draft.can_relocate || draft.kids != null || draft.wants_kids || draft.smokes != null || draft.birthplace || draft.nationality) ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               {[
-                ["Describes", draft.traits?.join(" · ")],
+                ["Top traits", draft.traits?.map((t, i) => `${i + 1}. ${t}`).join("  ")],
+                ["Born in", draft.birthplace],
+                ["Nationality", draft.nationality],
                 ["Studied", draft.education],
                 ["Hobbies", draft.hobbies?.join(", ")],
                 ["Languages", languagesText(draft.languages)],
                 ["Origins", draft.origins],
                 ["Hair", hairText(draft.hair)],
                 ["Could move", draft.can_relocate ? { yes: "Yes", maybe: "Maybe", no: "No" }[draft.can_relocate] : ""],
-                ["Looking for", draft.pref_traits?.join(" · ")],
+                ["Children", kidsText(draft.kids)],
+                ["Wants children", draft.wants_kids ? WANTS_KIDS_LABELS[draft.wants_kids] : ""],
+                ["Smokes", draft.smokes == null ? "" : draft.smokes ? "Yes" : "No"],
+                ["Looking for", draft.pref_traits?.map((t, i) => `${i + 1}. ${t}`).join("  ")],
+                ["Min. height", draft.pref_height_min ? `${draft.pref_height_min} cm` : ""],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
@@ -451,6 +480,8 @@ export function PersonForm() {
       )}
 
       {!isNew && id && <ShareProfileCard person={{ ...draft, id }} />}
+
+      {!isNew && id && <RejectionHistory personId={id} firstName={draft.first_name} />}
 
       {!isNew && id && <PossibleMatches me={{ ...draft, id }} />}
 
@@ -493,6 +524,27 @@ export function PersonForm() {
               ))}
             </select>
           </Field>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={draft.gold}
+            onClick={() => set("gold", !draft.gold)}
+            className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 px-4 text-left ${draft.gold ? "border-[#e2b341]" : "border-wine-line"}`}
+          >
+            <span className="flex flex-col">
+              <span className="flex items-center font-bold">
+                Gold
+                <GoldDot on className={draft.gold ? "" : "opacity-40"} />
+              </span>
+              <span className="text-sm text-cream-muted">Private to you. Never shown on forms, shared profiles or links.</span>
+            </span>
+            <span
+              aria-hidden="true"
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${draft.gold ? "bg-[#e2b341]" : "bg-wine-line"}`}
+            >
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-cream shadow transition-all ${draft.gold ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+          </button>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-cream-muted">Age</legend>

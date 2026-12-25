@@ -55,7 +55,9 @@ type Answers = {
   pref_community: string[] | null;
   pref_countries: string[] | null;
   pref_anywhere: boolean;
-} & Pick<Person, "occupation" | "education" | "career_history" | "hobbies" | "hobbies_more" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits">;
+} & Pick<Person, "occupation" | "education" | "career_history" | "hobbies" | "hobbies_more" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits"
+  | "pref_height_min" | "pref_languages" | "turn_ons" | "turn_offs" | "missed_before"
+  | "birthplace" | "nationality" | "kids" | "wants_kids" | "smokes">;
 
 const EMPTY: Answers = {
   first_name: "",
@@ -100,6 +102,16 @@ const EMPTY: Answers = {
   looks_importance: null,
   pref_hair: null,
   pref_traits: null,
+  pref_height_min: null,
+  pref_languages: null,
+  turn_ons: null,
+  turn_offs: null,
+  missed_before: null,
+  birthplace: null,
+  nationality: null,
+  kids: null,
+  wants_kids: null,
+  smokes: null,
 };
 
 function Page({ children }: { children: ReactNode }) {
@@ -217,6 +229,13 @@ export function ApplyForm() {
         career_history: a.career_history?.trim() || null,
         hobbies_more: a.hobbies_more?.trim() || null,
         origins: a.origins?.trim() || null,
+        birthplace: a.birthplace?.trim() || null,
+        nationality: a.nationality?.trim() || null,
+        turn_ons: a.turn_ons?.trim() || null,
+        turn_offs: a.turn_offs?.trim() || null,
+        missed_before: a.missed_before?.trim() || null,
+        pref_height_min: a.pref_height_min != null && a.pref_height_min >= 120 && a.pref_height_min <= 220 ? Math.round(a.pref_height_min) : null,
+        pref_languages: a.pref_languages?.length ? a.pref_languages : null,
         traits: cleanTraits(a.traits),
         pref_traits: cleanTraits(a.pref_traits),
         languages: a.languages?.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim() })) || null,
@@ -562,10 +581,13 @@ export function ApplyForm() {
           <label className="flex items-start gap-3">
             <input id="consent" type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-cream" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="text-sm leading-relaxed">
-              I agree that Liora may keep these details, including religious details and photos, to help find a match. She
-              won&apos;t share this profile with any family.
+              I agree that Liora may keep these details, including religious details and photos, to help find a match.
+              When she suggests {byWho && byWho !== "single" ? "the single" : "you"} to a possible match, that person may see
+              the photos, age, height, where {byWho && byWho !== "single" ? "they were" : "you were"} born, nationality, origins,
+              religious background and work situation, along with the &ldquo;about&rdquo; answers. Contact details are only passed on once
+              both sides are happy to go ahead.
               {byWho && byWho !== "single" ? " The single knows about this form and is happy for it to be sent." : ""} You can ask
-              Liora to delete them at any time. *
+              Liora to delete these details at any time. *
             </span>
           </label>
           {/* Hidden from people; automated spam fills it in. */}

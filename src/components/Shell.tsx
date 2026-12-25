@@ -17,11 +17,14 @@ const NAV = [
 
 export function Shell({
   title,
+  titleAfter,
   action,
   back,
   children,
 }: {
   title: string;
+  /** Shown right after the title, e.g. the private Gold dot. */
+  titleAfter?: ReactNode;
   action?: ReactNode;
   back?: { href: string; label: string };
   children: ReactNode;
@@ -40,7 +43,10 @@ export function Shell({
       </header>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pb-28 pt-4">
         {back && <BackButton href={back.href} label={back.label} />}
-        <h1 className="font-display text-3xl italic text-blush">{title}</h1>
+        <h1 className="font-display text-3xl italic text-blush">
+          {title}
+          {titleAfter}
+        </h1>
         {pending.total > 0 && !onInbox && (
           <Link
             href="/submissions"

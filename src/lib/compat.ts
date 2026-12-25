@@ -28,6 +28,13 @@ export type CompatFields = Pick<
   | "pref_countries"
   | "pref_anywhere"
   | "pref_hair"
+  | "pref_height_min"
+  | "pref_languages"
+  | "traits"
+  | "pref_traits"
+  | "kids"
+  | "wants_kids"
+  | "smokes"
 >;
 
 export type Part = {
@@ -46,6 +53,8 @@ const WEIGHTS: Record<string, number> = {
   kosher: 15,
   location: 15,
   looks: 10,
+  family: 10,
+  personality: 8,
   type: 8,
   common: 7,
 };
@@ -152,11 +161,23 @@ function location(a: CompatFields, b: CompatFields): { score: number | null; not
   };
 }
 
+/** Tall enough for `me`'s minimum? A couple of cm short is close, not a no. */
+function tallEnough(me: CompatFields, them: CompatFields): number | null {
+  if (!me.pref_height_min || !them.height_cm) return null;
+  const short = me.pref_height_min - them.height_cm;
+  return short <= 0 ? 1 : short <= 2 ? 0.5 : 0;
+}
+
 function looks(a: CompatFields, b: CompatFields): { score: number | null; note: string } {
   const ab = a.pref_hair?.length && b.hair ? (a.pref_hair.includes(b.hair) ? 1 : 0) : null;
   const ba = b.pref_hair?.length && a.hair ? (b.pref_hair.includes(a.hair) ? 1 : 0) : null;
-  const score = avg([ab, ba]);
+  const hab = tallEnough(a, b);
+  const hba = tallEnough(b, a);
+  const score = avg([ab, ba, hab, hba]);
   const notes: string[] = [];
+  if (hab === 0) notes.push(`${b.first_name} is under ${a.first_name}'s minimum height`);
+  if (hba === 0) notes.push(`${a.first_name} is under ${b.first_name}'s minimum height`);
+  if (hab === 0.5 || hba === 0.5) notes.push("Just under a minimum height");
   if (ab === 1) notes.push(`${b.first_name} is ${a.first_name}'s type`);
   if (ab === 0) notes.push(`${a.first_name} prefers other than ${hairText(b.hair).toLowerCase()} hair`);
   if (ba === 1) notes.push(`${a.first_name} is ${b.first_name}'s type`);
@@ -177,15 +198,76 @@ function common(a: CompatFields, b: CompatFields): { score: number | null; note:
   const langs = (b.languages ?? []).map((l) => l.name).filter((n) => la.has(n.trim().toLowerCase()));
   const hasHobbies = !!a.hobbies?.length && !!b.hobbies?.length;
   const hasLangs = !!a.languages?.length && !!b.languages?.length;
+  // A language someone said their partner must speak.
+  const needs = (me: CompatFields, them: CompatFields) => {
+    if (!me.pref_languages?.length || !them.languages?.length) return null;
+    const speaks = lower(them.languages.map((l) => l.name));
+    return me.pref_languages.some((l) => speaks.has(l.trim().toLowerCase())) ? 1 : 0;
+  };
+  const nab = needs(a, b);
+  const nba = needs(b, a);
   if (!hasHobbies && !hasLangs) return { score: null, note: "Add hobbies or languages" };
   const hobbyScore = hasHobbies ? Math.min(1, 0.3 + shared.length * 0.35) : null;
-  // No shared language at all is a real problem; one is enough.
-  const langScore = hasLangs ? (langs.length ? 1 : 0) : null;
+  // No shared language at all is a real problem; one is enough. A required language that's missing counts too.
+  const langScore = hasLangs ? Math.min(langs.length ? 1 : 0, ...[nab, nba].filter((x): x is number => x != null)) : null;
+  const missing = [
+    nab === 0 ? `${b.first_name} doesn't speak ${a.first_name}'s must-have language` : "",
+    nba === 0 ? `${a.first_name} doesn't speak ${b.first_name}'s must-have language` : "",
+  ];
   const notes = [
     shared.length ? `Both enjoy ${shared.slice(0, 3).join(", ").toLowerCase()}` : hasHobbies ? "No hobbies in common yet" : "",
     hasLangs ? (langs.length ? `Both speak ${langs.slice(0, 2).join(" and ")}` : "No language in common") : "",
+    ...missing,
   ].filter(Boolean);
   return { score: avg([hobbyScore, langScore]), note: notes.join(" · ") };
+}
+
+/** How many of the traits `me` wants most does `them` have? The higher up the list, the more it counts. */
+function traitsWanted(me: CompatFields, them: CompatFields): { score: number | null; hits: string[] } {
+  if (!me.pref_traits?.length || !them.traits?.length) return { score: null, hits: [] };
+  const has = new Set(them.traits.map((t) => t.trim().toLowerCase()));
+  let got = 0;
+  const hits: string[] = [];
+  me.pref_traits.forEach((t, i) => {
+    if (has.has(t.trim().toLowerCase())) {
+      got += 5 - Math.min(i, 4);
+      hits.push(t);
+    }
+  });
+  return { score: Math.min(1, 0.2 + got / 8), hits };
+}
+
+function personality(a: CompatFields, b: CompatFields): { score: number | null; note: string } {
+  const ab = traitsWanted(a, b);
+  const ba = traitsWanted(b, a);
+  const score = avg([ab.score, ba.score]);
+  if (score == null) return { score: null, note: "Add top traits on both" };
+  const notes = [
+    ab.score != null ? (ab.hits.length ? `${b.first_name} is ${ab.hits.slice(0, 2).join(" and ").toLowerCase()}, as ${a.first_name} wants` : `${b.first_name} has none of ${a.first_name}'s top traits`) : "",
+    ba.score != null ? (ba.hits.length ? `${a.first_name} is ${ba.hits.slice(0, 2).join(" and ").toLowerCase()}, as ${b.first_name} wants` : `${a.first_name} has none of ${b.first_name}'s top traits`) : "",
+  ].filter(Boolean);
+  return { score, note: notes.join(" · ") };
+}
+
+const KIDS_FIT: Record<string, number> = { "yes|yes": 1, "no|no": 1, "maybe|maybe": 0.8, "maybe|yes": 0.7, "maybe|no": 0.6, "no|yes": 0 };
+
+function family(a: CompatFields, b: CompatFields): { score: number | null; note: string } {
+  const notes: string[] = [];
+  let kids: number | null = null;
+  if (a.wants_kids && b.wants_kids) {
+    kids = KIDS_FIT[[a.wants_kids, b.wants_kids].sort().join("|")] ?? null;
+    notes.push(kids === 1 ? (a.wants_kids === "no" ? "Neither wants children" : "Both want children") : kids === 0 ? "Different on wanting children" : "Open on children");
+  }
+  let smoke: number | null = null;
+  if (a.smokes != null && b.smokes != null) {
+    smoke = a.smokes === b.smokes ? 1 : 0.3;
+    notes.push(a.smokes === b.smokes ? (a.smokes ? "Both smoke" : "Neither smokes") : `${a.smokes ? a.first_name : b.first_name} smokes, ${a.smokes ? b.first_name : a.first_name} doesn't`);
+  }
+  const has = [a, b].filter((p) => p.kids != null && p.kids > 0).map((p) => p.first_name);
+  if (has.length) notes.push(`${has.join(" and ")} ${has.length > 1 ? "have" : "has"} children`);
+  // Wanting children counts for more than smoking.
+  const score = kids != null && smoke != null ? kids * 0.7 + smoke * 0.3 : (kids ?? smoke);
+  return { score, note: notes.join(" · ") || "Add children and smoking" };
 }
 
 function typeScore(a: CompatFields, b: CompatFields): number | null {
@@ -210,6 +292,8 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
   const lk = looks(a, b);
   const cm = common(a, b);
   const t = typeScore(a, b);
+  const fam = family(a, b);
+  const pers = personality(a, b);
   const parts: Part[] = [
     {
       key: "age",
@@ -234,6 +318,8 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
     },
     { key: "location", label: "Distance", score: loc.score, note: loc.note },
     { key: "looks", label: "Physical", score: lk.score, note: lk.note },
+    { key: "family", label: "Children and lifestyle", score: fam.score, note: fam.note },
+    { key: "personality", label: "Personality", score: pers.score, note: pers.note },
     { key: "type", label: "Type", score: t, note: t == null ? "Need both types" : t >= 1 ? "A good fit" : t > 0.5 ? "Different, may be fine" : "Not what they asked for" },
     { key: "common", label: "In common", score: cm.score, note: cm.note },
   ];

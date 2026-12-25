@@ -2,20 +2,31 @@
 
 import {
   ChipPicker,
+  Choice,
   Field,
   HairPicker,
+  KidsPicker,
   LanguagesPicker,
+  MinHeight,
+  RankedPicker,
   RelocatePicker,
   ScaleSlider,
-  TopThree,
 } from "@/components/FormBits";
 import { useState } from "react";
-import { COMMON_HOBBIES, HAIR, type Person } from "@/lib/people";
+import { COMMON_HOBBIES, COMMON_LANGUAGES, HAIR, TRAITS, WANTS_KIDS_LABELS, type Person } from "@/lib/people";
 
 // The newer profile questions, shared by Liora's own form and the public "By Liora" form.
 
-type AboutKeys = "traits" | "languages" | "can_relocate" | "hair";
-type LookingKeys = "looks_importance" | "pref_hair" | "pref_traits";
+type AboutKeys = "traits" | "languages" | "can_relocate" | "hair" | "kids" | "wants_kids" | "smokes";
+type LookingKeys =
+  | "looks_importance"
+  | "pref_hair"
+  | "pref_traits"
+  | "pref_height_min"
+  | "pref_languages"
+  | "turn_ons"
+  | "turn_offs"
+  | "missed_before";
 
 type Setter<K extends keyof Person> = <T extends K>(
   key: T,
@@ -34,13 +45,15 @@ export function AboutExtras({
 }) {
   return (
     <>
-      <TopThree
+      <RankedPicker
         id="traits"
-        legend={
+        legend={you ? "Your top 5 personality traits" : "Top 5 personality traits"}
+        hint={
           you
-            ? "Three words that describe you"
-            : "Three words that describe them"
+            ? "Tap 5, starting with the one that represents you the most."
+            : "Tap 5, starting with the one that represents them the most."
         }
+        options={TRAITS}
         value={v.traits}
         onChange={(t) => set("traits", t)}
       />
@@ -59,21 +72,58 @@ export function AboutExtras({
         onChange={(h) => set("hair", h)}
         legend={you ? "Your hair colour" : "Hair colour"}
       />
+      <KidsPicker value={v.kids} onChange={(n) => set("kids", n)} you={you} />
+      <Choice
+        legend={you ? "Do you want children in the future?" : "Do they want children in the future?"}
+        options={(Object.keys(WANTS_KIDS_LABELS) as ("yes" | "maybe" | "no")[]).map((k) => ({ value: k, label: WANTS_KIDS_LABELS[k] }))}
+        value={v.wants_kids}
+        onChange={(w) => set("wants_kids", w)}
+      />
+      <Choice
+        legend={you ? "Do you smoke?" : "Do they smoke?"}
+        options={[
+          { value: true, label: "Yes" },
+          { value: false, label: "No" },
+        ]}
+        value={v.smokes}
+        onChange={(x) => set("smokes", x)}
+      />
     </>
   );
 }
 
-/** Family origins; sits under the community type in Basics. */
+/** Family origins, where they were born and nationality; sits under the community type in Basics. */
 export function OriginsField({
   v,
   set,
   you = false,
 }: {
-  v: Pick<Person, "origins">;
-  set: Setter<"origins">;
+  v: Pick<Person, "origins" | "birthplace" | "nationality">;
+  set: Setter<"origins" | "birthplace" | "nationality">;
   you?: boolean;
 }) {
   return (
+    <>
+    <Field label={you ? "Where were you born?" : "Where they were born"} hint="City and country, e.g. Paris, France.">
+      <input
+        id="birthplace"
+        className="field"
+        maxLength={120}
+        autoCapitalize="words"
+        value={v.birthplace ?? ""}
+        onChange={(e) => set("birthplace", e.target.value || null)}
+      />
+    </Field>
+    <Field label={you ? "Your nationality" : "Nationality"} hint="All that apply, e.g. British and French.">
+      <input
+        id="nationality"
+        className="field"
+        maxLength={120}
+        autoCapitalize="words"
+        value={v.nationality ?? ""}
+        onChange={(e) => set("nationality", e.target.value || null)}
+      />
+    </Field>
     <Field
       label={you ? "Your family's origins" : "Origins"}
       hint="e.g. Moroccan, Polish, Iraqi."
@@ -87,6 +137,7 @@ export function OriginsField({
         onChange={(e) => set("origins", e.target.value || null)}
       />
     </Field>
+    </>
   );
 }
 
@@ -241,22 +292,28 @@ export function LookingExtras({
   set: Setter<LookingKeys>;
   you?: boolean;
 }) {
+  const extraLangs = (v.pref_languages ?? []).filter((l) => !COMMON_LANGUAGES.includes(l));
   return (
     <>
-      <TopThree
+      <RankedPicker
         id="pref_traits"
-        legend={
-          you
-            ? "The 3 traits that matter most to you"
-            : "Top 3 traits they're looking for"
-        }
-        placeholders={[
-          "e.g. Kind",
-          "e.g. Ambitious",
-          "e.g. Good sense of humour",
-        ]}
+        legend={you ? "The 5 traits that matter most to you in a partner" : "Top 5 traits they're looking for"}
+        hint="Tap 5, starting with the most important."
+        options={TRAITS}
         value={v.pref_traits}
         onChange={(t) => set("pref_traits", t)}
+      />
+      <MinHeight
+        label={you ? "Minimum height (not your ideal height)" : "Minimum height (not their ideal height)"}
+        value={v.pref_height_min}
+        onChange={(n) => set("pref_height_min", n)}
+      />
+      <ChipPicker
+        legend={you ? "Does your partner need to speak a specific language?" : "Languages their partner needs to speak"}
+        hint={v.pref_languages?.length ? "Their partner should speak at least one of these." : "Nothing ticked = any language is fine."}
+        options={[...COMMON_LANGUAGES, ...extraLangs].map((l) => ({ value: l, label: l }))}
+        value={v.pref_languages}
+        onChange={(l) => set("pref_languages", l)}
       />
       <ScaleSlider
         id="looks_importance"
@@ -279,6 +336,47 @@ export function LookingExtras({
         value={v.pref_hair}
         onChange={(h) => set("pref_hair", h)}
       />
+      <Field
+        label={you ? "What makes you instantly attracted to someone?" : "Physical turn-ons: what instantly attracts them"}
+        hint="Optional."
+      >
+        <textarea
+          id="turn_ons"
+          rows={3}
+          className="field"
+          maxLength={600}
+          placeholder="e.g. A big smile, well dressed, tall"
+          value={v.turn_ons ?? ""}
+          onChange={(e) => set("turn_ons", e.target.value || null)}
+        />
+      </Field>
+      <Field label={you ? "Any specific physical turn-offs?" : "Physical turn-offs"} hint="Optional.">
+        <textarea
+          id="turn_offs"
+          rows={3}
+          className="field"
+          maxLength={600}
+          value={v.turn_offs ?? ""}
+          onChange={(e) => set("turn_offs", e.target.value || null)}
+        />
+      </Field>
+      <Field
+        label={
+          you
+            ? "Was something missing on your previous dates? If yes, what?"
+            : "What was missing on their previous dates"
+        }
+        hint="Optional."
+      >
+        <textarea
+          id="missed_before"
+          rows={3}
+          className="field"
+          maxLength={800}
+          value={v.missed_before ?? ""}
+          onChange={(e) => set("missed_before", e.target.value || null)}
+        />
+      </Field>
     </>
   );
 }

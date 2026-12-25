@@ -40,4 +40,20 @@ const empty = compatibility(P({ first_name: "A", gender: "female" }), P({ first_
 assert.equal(empty.percent, null);
 // Symmetric
 assert.equal(compatibility(daniel, sarah, today).percent, good.percent);
+
+// Minimum height, must-have language, top traits, children and smoking
+const part = (x, y, k) => compatibility(x, y, today).parts.find((p) => p.key === k);
+const tallWish = { ...sarah, pref_height_min: 185 };
+assert.match(part(tallWish, daniel, "looks").note, /Daniel is under Sarah's minimum height/);
+assert.ok(part(tallWish, daniel, "looks").score < part(sarah, daniel, "looks").score);
+const frenchOnly = { ...sarah, pref_languages: ["French"] };
+assert.equal(part(frenchOnly, daniel, "common").score <= 0.5, true);
+assert.match(part(frenchOnly, daniel, "common").note, /must-have language/);
+const kindWish = { ...sarah, pref_traits: ["Kind-hearted", "Funny", "Calm"] };
+assert.equal(part(kindWish, { ...daniel, traits: ["Kind-hearted", "Ambitious"] }, "personality").score, 0.2 + 5 / 8);
+assert.equal(part(kindWish, { ...daniel, traits: ["Ambitious"] }, "personality").score, 0.2);
+assert.equal(part(sarah, daniel, "personality").score, null);
+assert.equal(part({ ...sarah, wants_kids: "yes" }, { ...daniel, wants_kids: "no" }, "family").score, 0);
+assert.equal(part({ ...sarah, wants_kids: "yes", smokes: false }, { ...daniel, wants_kids: "yes", smokes: false }, "family").score, 1);
+assert.match(part({ ...sarah, smokes: false }, { ...daniel, smokes: true }, "family").note, /Daniel smokes, Sarah doesn't/);
 console.log("compatibility checks passed");

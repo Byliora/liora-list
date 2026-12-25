@@ -1,5 +1,6 @@
 "use client";
 
+import { GoldDot } from "@/components/GoldDot";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { db } from "@/lib/supabase";
@@ -11,10 +12,10 @@ import { useSettings } from "@/lib/settings";
 
 type Candidate = MatchFields &
   CompatFields &
-  Pick<Person, "first_name" | "surname" | "city" | "photo_path">;
+  Pick<Person, "first_name" | "surname" | "city" | "photo_path" | "gold">;
 
 const FIELDS =
-  "id,first_name,surname,gender,status,date_of_birth,birth_year,approx_age,city,country,photo_path,religious_level,kosher_level,community,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,hair,pref_hair,height_cm,can_relocate,languages,hobbies,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere";
+  "id,first_name,surname,gender,status,date_of_birth,birth_year,approx_age,city,country,photo_path,religious_level,kosher_level,community,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,hair,pref_hair,height_cm,can_relocate,languages,hobbies,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere,pref_height_min,pref_languages,traits,pref_traits,kids,wants_kids,smokes,gold";
 
 export function PossibleMatches({ me }: { me: MatchFields & CompatFields }) {
   const [others, setOthers] = useState<Candidate[] | null>(null);
@@ -167,7 +168,10 @@ export function PossibleMatches({ me }: { me: MatchFields & CompatFields }) {
                       </span>
                     )}
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-bold">{fullName(c)}</span>
+                      <span className="flex min-w-0 items-center font-bold">
+                        <span className="truncate">{fullName(c)}</span>
+                        <GoldDot on={c.gold} />
+                      </span>
                       <span className="truncate text-sm text-cream-muted">
                         {[ageText(c), c.city || c.country]
                           .filter(Boolean)

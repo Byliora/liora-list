@@ -87,8 +87,16 @@ export type Person = {
   pref_hair: string[] | null;
   /** 1 (not important) to 10 (very important). */
   looks_importance: number | null;
-  /** Top 3 traits they're looking for. */
+  /** Top 5 traits they're looking for, most important first. */
   pref_traits: string[] | null;
+  /** Shortest they'd go for, in cm (a minimum, not their ideal). */
+  pref_height_min: number | null;
+  /** Languages their partner needs to speak. */
+  pref_languages: string[] | null;
+  turn_ons: string | null;
+  turn_offs: string | null;
+  /** What was missing on dates before. */
+  missed_before: string | null;
   occupation: string | null;
   /** What and where they studied (degree, seminary, yeshiva, courses). */
   education: string | null;
@@ -97,8 +105,16 @@ export type Person = {
   hobbies: string[] | null;
   /** More about their hobbies, in their own words. */
   hobbies_more: string | null;
-  /** Top 3 words they'd use to describe themselves. */
+  /** Top 5 personality traits, most defining first. */
   traits: string[] | null;
+  birthplace: string | null;
+  nationality: string | null;
+  /** How many children they have; 0 = none, null = not asked. */
+  kids: number | null;
+  wants_kids: "yes" | "maybe" | "no" | null;
+  smokes: boolean | null;
+  /** Liora's private "Gold" marker. Never on forms, shared profiles or links. */
+  gold: boolean;
   languages: Language[] | null;
   origins: string | null;
   can_relocate: "yes" | "maybe" | "no" | null;
@@ -141,7 +157,8 @@ export const LANGUAGE_LEVELS = [
 export type Language = { name: string; level: (typeof LANGUAGE_LEVELS)[number]["key"] };
 
 export const COMMON_LANGUAGES = [
-  "English", "Hebrew", "French", "Spanish", "Russian", "Arabic", "Yiddish", "Italian", "Portuguese", "German", "Dutch", "Farsi", "Georgian",
+  "English", "Hebrew", "French", "Spanish", "Russian", "Arabic", "Yiddish", "Italian", "Portuguese", "German",
+  "Dutch", "Farsi", "Georgian", "Amharic", "Hungarian", "Polish", "Romanian", "Turkish", "Ukrainian", "Greek",
 ];
 
 export function languagesText(langs: Language[] | null | undefined): string {
@@ -164,11 +181,36 @@ export const RELOCATE_LABELS: Record<"yes" | "maybe" | "no", string> = {
   no: "No",
 };
 
-/** Up to three non-empty, trimmed entries, or null. */
+/** Up to five non-empty, trimmed, distinct entries, in order, or null. */
 export function cleanTraits(v: string[] | null | undefined): string[] | null {
-  const t = (v ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  const t = [...new Set((v ?? []).map((x) => x.trim()).filter(Boolean))].slice(0, 5);
   return t.length ? t : null;
 }
+
+/** The personality traits people pick from, in the order shown. */
+export const TRAITS = [
+  "Kind-hearted", "Funny", "Playful", "Family-oriented", "Intelligent", "Emotionally intelligent", "Ambitious",
+  "Sociable", "Calm", "Easy-going", "Outgoing", "Caring", "Affectionate", "Generous", "Elegant", "Confident",
+  "Romantic", "Humble", "Sensitive", "Open-minded", "Curious", "Traditional", "Adventurous", "Spontaneous",
+  "Mature", "Responsible", "Optimistic", "Independent",
+];
+
+export const WANTS_KIDS_LABELS: Record<"yes" | "maybe" | "no", string> = {
+  yes: "Yes",
+  maybe: "Maybe / open",
+  no: "No",
+};
+
+export function kidsText(n: number | null | undefined): string {
+  if (n == null) return "";
+  return n === 0 ? "No children" : n === 1 ? "1 child" : `${n} children`;
+}
+
+/** Why an idea didn't go ahead, to learn what each person really wants. */
+export const REJECT_REASONS = [
+  "Not attracted", "Too far away", "Age", "Height", "Religious level", "Background / family",
+  "Work or studies", "Personality", "Not ready", "Dating someone else", "Other",
+];
 
 /** One end of an age gap: -3 = "3 younger", 0 = "same age", 5 = "5 older". */
 export function gapEnd(v: number): string {
@@ -210,6 +252,10 @@ export type Idea = {
   note: string | null;
   archived: boolean;
   created_at: string;
+  /** Set when it didn't go ahead: who said no. */
+  rejected_by: "a" | "b" | "both" | null;
+  reject_reasons: string[] | null;
+  reject_note: string | null;
 };
 
 /** Age from whichever of date of birth / birth year / approximate age is set. */

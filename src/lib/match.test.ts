@@ -49,4 +49,13 @@ assert.equal(findMatches(older, [P({ id: "a", gender: "male", date_of_birth: "19
 const likesBlonde = P({ id: "b", gender: "male", pref_hair: ["blonde"] });
 assert.equal(findMatches(likesBlonde, [P({ id: "z", gender: "female", hair: "brunette" })], today).length, 0);
 assert.equal(findMatches(likesBlonde, [P({ id: "z", gender: "female", hair: "blonde" })], today)[0].result.hair, "unknown"); // she gave no hair preference
+
+// Minimum height is a must: under it is a no, at or above is a yes.
+const shortWish = P({ id: "h", gender: "female", pref_height_min: 180 });
+assert.equal(findMatches(shortWish, [P({ id: "t1", gender: "male", height_cm: 175 })], today).length, 0);
+assert.equal(findMatches(shortWish, [P({ id: "t2", gender: "male", height_cm: 180 })], today)[0].result.height, "unknown"); // fits her wish; his is not known
+// A must-have language
+const hebrewWish = P({ id: "l", gender: "female", pref_languages: ["Hebrew"] });
+assert.equal(findMatches(hebrewWish, [P({ id: "l1", gender: "male", languages: [{ name: "English", level: "native" }] })], today).length, 0);
+assert.equal(findMatches(hebrewWish, [P({ id: "l2", gender: "male", languages: [{ name: "hebrew", level: "ok" }] })], today).length, 1);
 console.log("match checks passed");

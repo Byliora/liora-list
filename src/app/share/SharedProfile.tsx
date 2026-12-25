@@ -30,6 +30,8 @@ type Shared = {
   kosher_level?: number;
   community?: string[];
   origins?: string;
+  birthplace?: string;
+  nationality?: string;
   occupation?: string;
   education?: string;
   career_history?: string;
@@ -156,7 +158,7 @@ export function SharedProfile() {
             {[p.age != null ? `${p.age_approx ? "About " : ""}${p.age}` : null, place].filter(Boolean).join(" · ")}
           </p>
           {p.occupation && <p className="text-cream-muted">{p.occupation}</p>}
-          {p.traits?.length ? <p className="mt-1 font-display text-xl italic">{p.traits.join(" · ")}</p> : null}
+          {p.traits?.length ? <p className="mt-1 font-display text-xl italic">{p.traits.slice(0, 3).join(" · ")}</p> : null}
         </div>
       </div>
 
@@ -172,6 +174,8 @@ export function SharedProfile() {
             ["Religious level", p.religious_level ? RELIGIOUS_LABELS[p.religious_level] : null],
             ["Kosher", p.kosher_level ? KOSHER_LABELS[p.kosher_level] : null],
             ["Community", communityText(p.community ?? null) || null],
+            ["Born in", p.birthplace],
+            ["Nationality", p.nationality],
             ["Origins", p.origins],
             ["Height", p.height_cm ? heightText(p.height_cm) : null],
             ["Languages", languagesText(p.languages) || null],

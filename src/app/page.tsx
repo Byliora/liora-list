@@ -1,5 +1,6 @@
 "use client";
 
+import { GoldDot } from "@/components/GoldDot";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
@@ -49,6 +50,7 @@ type Row = Pick<
   | "occupation"
   | "education"
   | "hobbies"
+  | "gold"
   | "created_at"
 >;
 
@@ -63,6 +65,7 @@ type Filters = {
   community: string[] | null;
   hair: string[] | null;
   relocate: boolean;
+  gold: boolean;
   language: string | null;
   statuses: string[] | null;
 };
@@ -76,6 +79,7 @@ const NO_FILTERS: Filters = {
   community: null,
   hair: null,
   relocate: false,
+  gold: false,
   language: null,
   statuses: null,
 };
@@ -91,6 +95,7 @@ function countFilters(f: Filters): number {
     !!f.community?.length,
     !!f.hair?.length,
     f.relocate,
+    !!f.gold,
     !!f.language,
     !!f.statuses?.length,
   ].filter(Boolean).length;
@@ -166,7 +171,7 @@ function PeopleList() {
       const { data, error } = await db()
         .from("people")
         .select(
-          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,photo_paths,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,education,hobbies,created_at",
+          "id,first_name,surname,gender,date_of_birth,birth_year,approx_age,city,country,height_cm,status,photo_path,photo_paths,religious_level,kosher_level,community,hair,can_relocate,languages,occupation,education,hobbies,gold,created_at",
         )
         .order("first_name");
       if (error) {
@@ -256,6 +261,7 @@ function PeopleList() {
       )
         return false;
       if (f.hair?.length && !(r.hair && f.hair.includes(r.hair))) return false;
+      if (f.gold && !r.gold) return false;
       if (f.relocate && r.can_relocate !== "yes" && r.can_relocate !== "maybe")
         return false;
       if (
@@ -462,6 +468,15 @@ function PeopleList() {
             />
             <button
               type="button"
+              aria-pressed={!!filters.gold}
+              onClick={() => setF("gold", !filters.gold)}
+              className={`flex min-h-12 items-center rounded-xl border-2 px-4 text-left font-semibold ${filters.gold ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
+            >
+              {filters.gold ? "✓ " : ""}Gold only
+              <GoldDot on />
+            </button>
+            <button
+              type="button"
               aria-pressed={filters.relocate}
               onClick={() => setF("relocate", !filters.relocate)}
               className={`min-h-12 rounded-xl border-2 px-4 text-left font-semibold ${filters.relocate ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
@@ -600,8 +615,9 @@ function PeopleList() {
                           </span>
                         )}
                         <span className="flex min-w-0 flex-1 flex-col gap-1 p-3">
-                          <span className="truncate text-base font-bold leading-tight">
-                            {fullName(r)}
+                          <span className="flex min-w-0 items-center text-base font-bold leading-tight">
+                            <span className="truncate">{fullName(r)}</span>
+                            <GoldDot on={r.gold} />
                           </span>
                           <span className="truncate text-sm text-cream-muted">
                             {[age, r.city || r.country]
@@ -649,6 +665,7 @@ function PeopleList() {
                             <span className="truncate text-lg font-bold">
                               {fullName(r)}
                             </span>
+                            <GoldDot on={r.gold} className="!ml-0" />
                             <ZodiacBadge dob={r.date_of_birth} />
                           </span>
                           <span className="truncate text-sm text-cream-muted">

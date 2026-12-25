@@ -9,14 +9,16 @@ import { CompatCard, CompatPill } from "@/components/CompatCard";
 import { compatibility, type CompatFields } from "@/lib/compat";
 import { db } from "@/lib/supabase";
 import { fullName, type Idea, type Person } from "@/lib/people";
+import { GoldDot } from "@/components/GoldDot";
+import { RejectPanel } from "./RejectPanel";
 
-type P = Pick<Person, "id" | "surname" | "photo_path" | "status"> & CompatFields;
+type P = Pick<Person, "id" | "surname" | "photo_path" | "status" | "gold"> & CompatFields;
 
 /** Not free to be suggested right now. */
 const UNAVAILABLE = new Set<string>(["Dating", "On hold", "Engaged", "Married", "Withdrawn"]);
 
 const FIELDS =
-  "id,first_name,surname,gender,status,photo_path,date_of_birth,birth_year,approx_age,country,city,height_cm,religious_level,kosher_level,community,hair,can_relocate,languages,hobbies,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere,pref_hair";
+  "id,first_name,surname,gender,status,photo_path,date_of_birth,birth_year,approx_age,country,city,height_cm,religious_level,kosher_level,community,hair,can_relocate,languages,hobbies,pref_age_min,pref_age_max,pref_age_younger,pref_age_older,pref_religious,pref_kosher,pref_community,pref_countries,pref_anywhere,pref_hair,gold,traits,pref_traits,pref_height_min,pref_languages,kids,wants_kids,smokes";
 
 const fetchAll = () =>
   Promise.all([
@@ -36,6 +38,7 @@ function Ideas() {
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<"new" | "potential">("new");
   const [moreSuggestions, setMoreSuggestions] = useState(false);
+  const [rejecting, setRejecting] = useState<string | null>(null);
 
   function apply([{ data: i, error: e1 }, { data: p }]: Awaited<ReturnType<typeof fetchAll>>) {
     if (e1) setError("Couldn't load ideas. Check your signal and reload the page.");
@@ -125,6 +128,18 @@ function Ideas() {
     load();
   }
 
+  async function saveRejection(id: string, v: Pick<Idea, "rejected_by" | "reject_reasons" | "reject_note">) {
+    const { error } = await db().from("ideas").update({ ...v, archived: true }).eq("id", id);
+    if (error) throw error;
+    setRejecting(null);
+    load();
+  }
+
+  async function clearRejection(id: string) {
+    await db().from("ideas").update({ rejected_by: null, reject_reasons: null, reject_note: null }).eq("id", id);
+    load();
+  }
+
   const potentialOf = (i: Idea) =>
     i.person_a && i.person_b && byId[i.person_a] && byId[i.person_b] && byId[i.person_a].gender !== byId[i.person_b].gender
       ? compatibility(byId[i.person_a], byId[i.person_b])
@@ -197,7 +212,10 @@ function Ideas() {
                       {who ? (
                         <Link href={`/person?id=${pid}`} className="flex w-[42%] min-w-0 max-w-40 flex-col gap-1 active:opacity-80">
                           {face}
-                          <span className="truncate text-center font-bold">{name(pid)}</span>
+                          <span className="flex items-center justify-center font-bold">
+                            <span className="truncate">{name(pid)}</span>
+                            <GoldDot on={who.gold} />
+                          </span>
                         </Link>
                       ) : (
                         <div className="flex w-[42%] min-w-0 max-w-40 flex-col gap-1 opacity-60">
@@ -214,11 +232,48 @@ function Ideas() {
             )}
             {i.compat && <CompatPill compat={i.compat} />}
             {i.note && <p className="whitespace-pre-wrap">{i.note}</p>}
-            <div className="flex items-center justify-between text-sm text-cream-muted">
+            {i.rejected_by && rejecting !== i.id && (
+              <div className="flex flex-col gap-1 rounded-xl bg-[color-mix(in_srgb,var(--wine-band)_70%,transparent)] p-3 text-sm">
+                <span className="font-bold">
+                  Didn&apos;t go ahead ·{" "}
+                  {i.rejected_by === "both"
+                    ? "both said no"
+                    : `${(i.rejected_by === "a" ? byId[i.person_a ?? ""] : byId[i.person_b ?? ""])?.first_name ?? "They"} said no`}
+                </span>
+                {i.reject_reasons?.length ? <span>{i.reject_reasons.join(" · ")}</span> : null}
+                {i.reject_note && <span className="whitespace-pre-wrap text-cream-muted">“{i.reject_note}”</span>}
+                <span className="flex gap-4 text-cream-muted">
+                  <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setRejecting(i.id)}>
+                    Edit
+                  </button>
+                  <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => clearRejection(i.id)}>
+                    Clear
+                  </button>
+                </span>
+              </div>
+            )}
+            {rejecting === i.id && i.person_a && i.person_b && (
+              <RejectPanel
+                ideaId={i.id}
+                nameA={byId[i.person_a]?.first_name ?? "First"}
+                nameB={byId[i.person_b]?.first_name ?? "Second"}
+                initial={i}
+                onSave={(v) => saveRejection(i.id, v)}
+                onCancel={() => setRejecting(null)}
+              />
+            )}
+            <div className="flex items-center justify-between gap-3 text-sm text-cream-muted">
               <span>{new Date(i.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
-              <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setArchived(i.id, !i.archived)}>
-                {i.archived ? "Restore" : "Archive"}
-              </button>
+              <span className="flex gap-4">
+                {i.person_a && i.person_b && !i.rejected_by && rejecting !== i.id && (
+                  <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setRejecting(i.id)}>
+                    Didn&apos;t go ahead
+                  </button>
+                )}
+                <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setArchived(i.id, !i.archived)}>
+                  {i.archived ? "Restore" : "Archive"}
+                </button>
+              </span>
             </div>
           </li>
         ))}

@@ -23,17 +23,23 @@ export type MatchFields = Pick<
   | "pref_community"
   | "pref_countries"
   | "pref_anywhere"
+  | "height_cm"
+  | "pref_height_min"
+  | "languages"
+  | "pref_languages"
 >;
 
 /** yes = fits both ways, no = fails at least one way, unknown = not enough information to say. */
 export type Verdict = "yes" | "no" | "unknown";
-export type CriterionKey = "age" | "religious" | "kosher" | "type" | "hair" | "location";
+export type CriterionKey = "age" | "religious" | "kosher" | "type" | "hair" | "height" | "language" | "location";
 export const CRITERIA: { key: CriterionKey; label: string }[] = [
   { key: "age", label: "Age" },
   { key: "religious", label: "Religious" },
   { key: "kosher", label: "Kosher" },
   { key: "type", label: "Type" },
   { key: "hair", label: "Hair" },
+  { key: "height", label: "Height" },
+  { key: "language", label: "Language" },
   { key: "location", label: "Location" },
 ];
 
@@ -78,6 +84,15 @@ function oneWay(me: MatchFields, them: MatchFields, key: CriterionKey, today: Da
     case "hair":
       if (!me.pref_hair?.length || !them.hair) return "unknown";
       return me.pref_hair.includes(them.hair) ? "yes" : "no";
+    case "height":
+      // A minimum, not an ideal: anyone at or above it fits.
+      if (!me.pref_height_min || !them.height_cm) return "unknown";
+      return them.height_cm >= me.pref_height_min ? "yes" : "no";
+    case "language": {
+      if (!me.pref_languages?.length || !them.languages?.length) return "unknown";
+      const speaks = new Set(them.languages.map((l) => l.name.trim().toLowerCase()));
+      return me.pref_languages.some((l) => speaks.has(l.trim().toLowerCase())) ? "yes" : "no";
+    }
     case "location":
       if (me.pref_anywhere) return "yes";
       if (!me.pref_countries?.length || !them.country) return "unknown";
