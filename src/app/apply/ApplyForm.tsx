@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AgeGap, ChipPicker, Field, PickList, LevelSlider, Section } from "@/components/FormBits";
 import { AboutExtras, HobbyFields, LookingExtras, OriginsField, WorkFields } from "@/components/ProfileExtras";
 import { Wordmark } from "@/components/Wordmark";
 import { PhotoCropper } from "@/components/PhotoCropper";
@@ -508,11 +508,13 @@ export function ApplyForm() {
               {a.pref_anywhere ? "✓ " : ""}Open to anywhere
             </button>
             {!a.pref_anywhere && (
-              <ChipPicker
+              <PickList
+                id="pref_countries"
                 legend="Or only these countries"
-                options={COUNTRIES.filter((c) => c !== "Other").map((c) => ({ value: c, label: c }))}
+                options={COUNTRIES.filter((c) => c !== "Other")}
                 value={a.pref_countries}
                 onChange={(v) => set("pref_countries", v)}
+                addLabel="Add a country"
               />
             )}
           </fieldset>

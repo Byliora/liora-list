@@ -8,11 +8,11 @@ import {
   KidsPicker,
   LanguagesPicker,
   MinHeight,
+  PickList,
   RankedPicker,
   RelocatePicker,
   ScaleSlider,
 } from "@/components/FormBits";
-import { useState } from "react";
 import { COMMON_HOBBIES, COMMON_LANGUAGES, HAIR, TRAITS, WANTS_KIDS_LABELS, type Person } from "@/lib/people";
 
 // The newer profile questions, shared by Liora's own form and the public "By Liora" form.
@@ -50,8 +50,8 @@ export function AboutExtras({
         legend={you ? "Your top 5 personality traits" : "Top 5 personality traits"}
         hint={
           you
-            ? "Tap 5, starting with the one that represents you the most."
-            : "Tap 5, starting with the one that represents them the most."
+            ? "Pick 5, starting with the one that represents you the most."
+            : "Pick 5, starting with the one that represents them the most."
         }
         options={TRAITS}
         value={v.traits}
@@ -211,75 +211,16 @@ export function HobbyFields({
   set: Setter<HobbyKeys>;
   you?: boolean;
 }) {
-  const [own, setOwn] = useState("");
-  const chosen = v.hobbies ?? [];
-  const extra = chosen.filter((h) => !COMMON_HOBBIES.includes(h));
-  const toggle = (h: string) => {
-    const next = chosen.includes(h)
-      ? chosen.filter((x) => x !== h)
-      : [...chosen, h];
-    set("hobbies", next.length ? next : null);
-  };
-  function addOwn() {
-    const h = own.trim().slice(0, 40);
-    if (
-      h &&
-      !chosen.some((x) => x.toLowerCase() === h.toLowerCase()) &&
-      chosen.length < 20
-    )
-      set("hobbies", [...chosen, h]);
-    setOwn("");
-  }
   return (
-    <>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm text-cream-muted">
-          {you ? "Tap everything you enjoy" : "Tap everything they enjoy"}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {[...COMMON_HOBBIES, ...extra].map((h) => {
-            const on = chosen.includes(h);
-            return (
-              <button
-                key={h}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggle(h)}
-                className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${on ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
-              >
-                {on ? "✓ " : ""}
-                {h}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-      <div className="flex gap-2">
-        <input
-          id="hobby_own"
-          className="field min-w-0 flex-1"
-          maxLength={40}
-          autoCapitalize="sentences"
-          placeholder="Add another, e.g. Skiing"
-          aria-label="Add another hobby"
-          value={own}
-          onChange={(e) => setOwn(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addOwn();
-            }
-          }}
-        />
-        <button
-          type="button"
-          onClick={addOwn}
-          className="min-h-12 shrink-0 rounded-xl border-2 border-wine-line px-4 font-semibold"
-        >
-          Add
-        </button>
-      </div>
-    </>
+    <PickList
+      id="hobbies"
+      legend={you ? "What do you enjoy?" : "What they enjoy"}
+      options={COMMON_HOBBIES}
+      value={v.hobbies}
+      onChange={(h) => set("hobbies", h)}
+      allowOther
+      addLabel="Add a hobby"
+    />
   );
 }
 
@@ -292,13 +233,12 @@ export function LookingExtras({
   set: Setter<LookingKeys>;
   you?: boolean;
 }) {
-  const extraLangs = (v.pref_languages ?? []).filter((l) => !COMMON_LANGUAGES.includes(l));
   return (
     <>
       <RankedPicker
         id="pref_traits"
         legend={you ? "The 5 traits that matter most to you in a partner" : "Top 5 traits they're looking for"}
-        hint="Tap 5, starting with the most important."
+        hint="Pick 5, starting with the most important."
         options={TRAITS}
         value={v.pref_traits}
         onChange={(t) => set("pref_traits", t)}
@@ -308,12 +248,16 @@ export function LookingExtras({
         value={v.pref_height_min}
         onChange={(n) => set("pref_height_min", n)}
       />
-      <ChipPicker
+      <PickList
+        id="pref_languages"
         legend={you ? "Does your partner need to speak a specific language?" : "Languages their partner needs to speak"}
-        hint={v.pref_languages?.length ? "Their partner should speak at least one of these." : "Nothing ticked = any language is fine."}
-        options={[...COMMON_LANGUAGES, ...extraLangs].map((l) => ({ value: l, label: l }))}
+        hint={v.pref_languages?.length ? "Their partner should speak at least one of these." : "None added = any language is fine."}
+        options={COMMON_LANGUAGES}
         value={v.pref_languages}
         onChange={(l) => set("pref_languages", l)}
+        max={10}
+        allowOther
+        addLabel="Add a language"
       />
       <ScaleSlider
         id="looks_importance"

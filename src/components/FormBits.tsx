@@ -302,53 +302,83 @@ export function ScaleSlider({
   );
 }
 
-/** Three short answers, e.g. top 3 traits. */
-export function TopThree({
+/** A dropdown that adds one item and then resets, so lists stay short. "Other…" lets them type one in. */
+function AddSelect({
   id,
-  legend,
-  hint,
-  value,
-  onChange,
-  placeholders = ["e.g. Kind", "e.g. Funny", "e.g. Family-minded"],
+  label,
+  options,
+  onAdd,
+  allowOther = false,
 }: {
   id: string;
-  legend: string;
-  hint?: string;
-  value: string[] | null;
-  onChange: (v: string[] | null) => void;
-  placeholders?: string[];
+  label: string;
+  options: string[];
+  onAdd: (v: string) => void;
+  allowOther?: boolean;
 }) {
-  const v = [0, 1, 2].map((i) => value?.[i] ?? "");
+  const [typing, setTyping] = useState(false);
+  const [own, setOwn] = useState("");
+  const addOwn = () => {
+    const v = own.trim().slice(0, 40);
+    if (v) onAdd(v);
+    setOwn("");
+    setTyping(false);
+  };
+  if (typing)
+    return (
+      <div className="flex gap-2">
+        <input
+          id={`${id}_own`}
+          className="field min-w-0 flex-1"
+          maxLength={40}
+          autoCapitalize="words"
+          autoFocus
+          placeholder="Type it here"
+          aria-label={label}
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addOwn();
+            }
+          }}
+        />
+        <button type="button" onClick={addOwn} className="min-h-12 shrink-0 rounded-xl bg-cream px-4 font-semibold text-wine">
+          Add
+        </button>
+        <button type="button" onClick={() => setTyping(false)} aria-label="Cancel" className="min-h-12 shrink-0 rounded-xl border border-wine-line px-3 text-cream-muted">
+          ×
+        </button>
+      </div>
+    );
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
-      {v.map((x, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <span className="w-4 shrink-0 text-right font-display text-xl italic text-blush" aria-hidden="true">
-            {i + 1}
-          </span>
-          <input
-            id={`${id}_${i + 1}`}
-            className="field min-w-0 flex-1"
-            maxLength={60}
-            autoCapitalize="sentences"
-            placeholder={placeholders[i]}
-            aria-label={`${legend} ${i + 1}`}
-            value={x}
-            onChange={(e) => {
-              const next = [...v];
-              next[i] = e.target.value;
-              onChange(next.some((n) => n.trim()) ? next : null);
-            }}
-          />
-        </div>
+    <select
+      id={id}
+      aria-label={label}
+      className="field text-cream-muted"
+      value=""
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === "__other") setTyping(true);
+        else if (v) onAdd(v);
+      }}
+    >
+      <option value="">+ {label}</option>
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
       ))}
-      {hint && <span className="text-sm text-cream-muted">{hint}</span>}
-    </fieldset>
+      {allowOther && <option value="__other">Other…</option>}
+    </select>
   );
 }
 
-/** Tap a language to add it, then say how well. Rare ones can still be typed in. */
+const ROW = "flex min-h-12 items-center gap-1 rounded-xl border border-wine-line bg-[color-mix(in_srgb,var(--wine-band)_55%,transparent)] pl-3 pr-1";
+const X = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-cream-muted";
+
+/** Languages as a short list: pick from a dropdown, then say how well. */
 export function LanguagesPicker({
   value,
   onChange,
@@ -358,85 +388,93 @@ export function LanguagesPicker({
   onChange: (v: Language[] | null) => void;
   legend?: string;
 }) {
-  const [own, setOwn] = useState("");
-  const rows = value ?? [];
+  const rows = (value ?? []).filter((r) => r.name.trim());
   const update = (next: Language[]) => onChange(next.length ? next : null);
   const has = (n: string) => rows.some((r) => r.name.trim().toLowerCase() === n.toLowerCase());
-  const toggle = (n: string) =>
-    has(n) ? update(rows.filter((r) => r.name.trim().toLowerCase() !== n.toLowerCase())) : update([...rows, { name: n, level: rows.length ? "fluent" : "native" }]);
-  const extra = rows.filter((r) => r.name.trim() && !COMMON_LANGUAGES.some((c) => c.toLowerCase() === r.name.trim().toLowerCase()));
-  function addOwn() {
-    const n = own.trim().slice(0, 40);
-    if (n && !has(n) && rows.length < 10) update([...rows, { name: n, level: rows.length ? "fluent" : "native" }]);
-    setOwn("");
-  }
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {[...COMMON_LANGUAGES, ...extra.map((r) => r.name)].map((n) => {
-          const on = has(n);
-          return (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(n)}
-              className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${on ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
-            >
-              {on ? "✓ " : ""}
-              {n}
-            </button>
-          );
-        })}
-      </div>
-      {rows.filter((r) => r.name.trim()).length > 0 && (
-        <ul className="mt-1 flex flex-col gap-2">
-          {rows.map((r, i) =>
-            r.name.trim() ? (
-              <li key={r.name + i} className="flex flex-col gap-1.5 rounded-xl border border-wine-line p-2.5">
-                <span className="font-semibold">{r.name}</span>
-                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`How well: ${r.name}`}>
-                  {LANGUAGE_LEVELS.map((l) => (
-                    <button
-                      key={l.key}
-                      type="button"
-                      aria-pressed={r.level === l.key}
-                      onClick={() => update(rows.map((x, k) => (k === i ? { ...x, level: l.key } : x)))}
-                      className={`min-h-10 rounded-lg border-2 px-1 text-sm font-semibold ${r.level === l.key ? "border-cream bg-cream text-wine" : "border-wine-line"}`}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-              </li>
-            ) : null,
-          )}
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {rows.map((r, i) => (
+            <li key={r.name} className={ROW}>
+              <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+              <select
+                aria-label={`How well: ${r.name}`}
+                className="h-10 rounded-lg border border-wine-line bg-wine-card px-2 text-sm text-cream"
+                value={r.level}
+                onChange={(e) => update(rows.map((x, k) => (k === i ? { ...x, level: e.target.value as Language["level"] } : x)))}
+              >
+                {LANGUAGE_LEVELS.map((l) => (
+                  <option key={l.key} value={l.key}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className={X} aria-label={`Remove ${r.name}`} onClick={() => update(rows.filter((_, k) => k !== i))}>
+                ×
+              </button>
+            </li>
+          ))}
         </ul>
       )}
       {rows.length < 10 && (
-        <div className="flex gap-2">
-          <input
-            id="language_own"
-            className="field min-w-0 flex-1"
-            maxLength={40}
-            autoCapitalize="words"
-            placeholder="Another language"
-            aria-label="Add another language"
-            value={own}
-            onChange={(e) => setOwn(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addOwn();
-              }
-            }}
-          />
-          <button type="button" onClick={addOwn} className="min-h-12 shrink-0 rounded-xl border-2 border-wine-line px-4 font-semibold">
-            Add
-          </button>
-        </div>
+        <AddSelect
+          id="language_add"
+          label="Add a language"
+          options={COMMON_LANGUAGES.filter((l) => !has(l))}
+          allowOther
+          onAdd={(n) => !has(n) && update([...rows, { name: n, level: rows.length ? "fluent" : "native" }])}
+        />
       )}
+    </fieldset>
+  );
+}
+
+/** Several picks from a list, shown as small removable tags with one "+ Add" dropdown. */
+export function PickList({
+  id,
+  legend,
+  hint,
+  options,
+  value,
+  onChange,
+  max = 20,
+  allowOther = false,
+  addLabel = "Add",
+}: {
+  id: string;
+  legend: string;
+  hint?: string;
+  options: string[];
+  value: string[] | null;
+  onChange: (v: string[] | null) => void;
+  max?: number;
+  allowOther?: boolean;
+  addLabel?: string;
+}) {
+  const chosen = value ?? [];
+  const has = (v: string) => chosen.some((c) => c.toLowerCase() === v.toLowerCase());
+  const update = (next: string[]) => onChange(next.length ? next : null);
+  return (
+    <fieldset className="flex flex-col gap-2" id={id}>
+      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      {chosen.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {chosen.map((c) => (
+            <li key={c} className="flex min-h-10 items-center gap-0.5 rounded-full bg-cream pl-3.5 text-sm font-semibold text-wine">
+              {c}
+              <button type="button" aria-label={`Remove ${c}`} onClick={() => update(chosen.filter((x) => x !== c))} className="flex h-10 w-9 items-center justify-center rounded-full text-lg">
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {chosen.length < max && (
+        <AddSelect id={`${id}_add`} label={addLabel} options={options.filter((o) => !has(o))} allowOther={allowOther} onAdd={(v) => !has(v) && update([...chosen, v])} />
+      )}
+      {hint && <span className="text-sm text-cream-muted">{hint}</span>}
     </fieldset>
   );
 }
@@ -479,45 +517,37 @@ export function RankedPicker({
       {chosen.length > 0 && (
         <ol className="flex flex-col gap-1.5" aria-label={`${legend}, in order`}>
           {chosen.map((t, i) => (
-            <li key={t} className="flex items-center gap-2 rounded-xl bg-cream py-1 pl-2 pr-1 text-wine">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wine text-sm font-bold text-cream" aria-hidden="true">
+            <li key={t} className={ROW}>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cream text-xs font-bold text-wine" aria-hidden="true">
                 {i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate font-semibold">
+              <span className="ml-1.5 min-w-0 flex-1 truncate font-semibold">
                 <span className="sr-only">Number {i + 1}: </span>
                 {t}
               </span>
-              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${t} up`} className="h-10 w-10 rounded-lg text-lg disabled:opacity-25">
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${t} up`} className={`${X} disabled:opacity-20`}>
                 ↑
               </button>
-              <button type="button" disabled={i === chosen.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${t} down`} className="h-10 w-10 rounded-lg text-lg disabled:opacity-25">
+              <button type="button" disabled={i === chosen.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${t} down`} className={`${X} disabled:opacity-20`}>
                 ↓
               </button>
-              <button type="button" onClick={() => update(chosen.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="h-10 w-10 rounded-lg text-xl">
+              <button type="button" onClick={() => update(chosen.filter((x) => x !== t))} aria-label={`Remove ${t}`} className={X}>
                 ×
               </button>
             </li>
           ))}
         </ol>
       )}
-      <span className="text-sm text-cream-muted" aria-live="polite">
-        {full ? `All ${max} chosen. Remove one to pick another.` : `${chosen.length} of ${max} chosen`}
-      </span>
-      <div className="flex flex-wrap gap-2">
-        {options
-          .filter((o) => !chosen.includes(o))
-          .map((o) => (
-            <button
-              key={o}
-              type="button"
-              disabled={full}
-              onClick={() => update([...chosen, o])}
-              className="min-h-11 rounded-full border-2 border-wine-line px-4 text-sm font-semibold disabled:opacity-40"
-            >
-              {o}
-            </button>
-          ))}
-      </div>
+      {full ? (
+        <span className="text-sm text-cream-muted">All {max} chosen. Remove one to pick another.</span>
+      ) : (
+        <AddSelect
+          id={`${id}_add`}
+          label={`Add trait ${chosen.length + 1} of ${max}`}
+          options={options.filter((o) => !chosen.includes(o))}
+          onAdd={(v) => update([...chosen, v])}
+        />
+      )}
     </fieldset>
   );
 }

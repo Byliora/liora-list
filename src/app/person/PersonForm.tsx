@@ -15,7 +15,7 @@ import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { GoldDot } from "@/components/GoldDot";
 import { RejectionHistory } from "./RejectionHistory";
-import { AgeGap, ChipPicker, Field, LevelSlider, Section } from "@/components/FormBits";
+import { AgeGap, ChipPicker, Field, PickList, LevelSlider, Section } from "@/components/FormBits";
 import { AboutExtras, HobbyFields, LookingExtras, OriginsField, WorkFields } from "@/components/ProfileExtras";
 import {
   COMMUNITIES,
@@ -811,11 +811,13 @@ export function PersonForm() {
               {draft.pref_anywhere ? "✓ " : ""}Open to anywhere
             </button>
             {!draft.pref_anywhere && (
-              <ChipPicker
+              <PickList
+                id="pref_countries"
                 legend="Or only these countries"
-                options={COUNTRIES.filter((c) => c !== "Other").map((c) => ({ value: c, label: c }))}
+                options={COUNTRIES.filter((c) => c !== "Other")}
                 value={draft.pref_countries}
                 onChange={(v) => set("pref_countries", v)}
+                addLabel="Add a country"
               />
             )}
           </fieldset>
