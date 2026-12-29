@@ -81,7 +81,7 @@ export function stars(a: CompatFields, b: CompatFields): { score: number | null;
   const sa = zodiacOf(a.date_of_birth);
   const sb = zodiacOf(b.date_of_birth);
   if (!sa || !sb) return { score: null, note: "Needs both full dates of birth" };
-  const pair = `${sa.symbol} ${sa.name} and ${sb.symbol} ${sb.name}`;
+  const pair = `${sa.name} and ${sb.name}`;
   const fit = (x: string, y: string) => {
     const t = STARS[x];
     return t.best.includes(y) ? "best" : t.good.includes(y) ? "good" : t.hard.includes(y) ? "hard" : null;
