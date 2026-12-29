@@ -586,7 +586,7 @@ export function ApplyForm() {
               I agree that Liora may keep these details, including religious details and photos, to help find a match.
               When she suggests {byWho && byWho !== "single" ? "the single" : "you"} to a possible match, that person may see
               the photos, age, height, where {byWho && byWho !== "single" ? "they were" : "you were"} born, nationality, origins,
-              religious background and work situation, along with the &ldquo;about&rdquo; answers. Contact details are only passed on once
+              religious background and work situation. Contact details are only passed on once
               both sides are happy to go ahead.
               {byWho && byWho !== "single" ? " The single knows about this form and is happy for it to be sent." : ""} You can ask
               Liora to delete these details at any time. *
