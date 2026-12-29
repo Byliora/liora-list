@@ -126,6 +126,8 @@ export type Person = {
   description: string | null;
   looking_for: string | null;
   private_notes: string | null;
+  /** What they told Liora privately on their form. Never shared with a match. */
+  for_liora: string | null;
   photo_path: string | null;
   /** All photos, main first. photo_path always mirrors the first one. */
   photo_paths: string[] | null;

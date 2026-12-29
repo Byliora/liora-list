@@ -59,6 +59,7 @@ const ROW_KEYS: Record<string, string[]> = {
   "Turn-ons": ["turn_ons"],
   "Turn-offs": ["turn_offs"],
   "Missing before": ["missed_before"],
+  "Just for Liora": ["for_liora"],
   "Looks matter": ["looks_importance"],
   "Hair type": ["pref_hair"],
   "Looking for": ["looking_for"],
@@ -121,7 +122,7 @@ function cleanAnswers(p: Record<string, unknown>, update: boolean): Record<strin
       : [];
     person.languages = l.length ? l : null;
   }
-  for (const [k, n] of [["occupation", 120], ["origins", 120], ["birthplace", 120], ["nationality", 120], ["turn_ons", 600], ["turn_offs", 600], ["missed_before", 800], ["education", 600], ["career_history", 1200], ["hobbies_more", 800]] as const) {
+  for (const [k, n] of [["occupation", 120], ["origins", 120], ["birthplace", 120], ["nationality", 120], ["turn_ons", 600], ["turn_offs", 600], ["missed_before", 800], ["for_liora", 3000], ["education", 600], ["career_history", 1200], ["hobbies_more", 800]] as const) {
     if (!has(k)) continue;
     if (typeof person[k] === "string") person[k] = (person[k] as string).slice(0, n);
     else delete person[k];
@@ -140,7 +141,7 @@ const ALLOWED = [
   "contact_name", "contact_phone", "contact_email", "description", "looking_for", "pref_age_min", "pref_age_max",
   "pref_age_younger", "pref_age_older", "pref_hair", "looks_importance", "pref_traits", "occupation", "education", "career_history", "hobbies", "hobbies_more", "traits",
   "languages", "origins", "can_relocate", "hair", "pref_religious", "pref_kosher", "pref_community", "pref_countries", "pref_anywhere",
-  "birthplace", "nationality", "kids", "wants_kids", "smokes", "turn_ons", "turn_offs", "missed_before", "pref_languages", "pref_height_min",
+  "birthplace", "nationality", "kids", "wants_kids", "smokes", "turn_ons", "turn_offs", "missed_before", "pref_languages", "pref_height_min", "for_liora",
 ] as const;
 
 const BY: Record<string, string> = { single: "the single", parent: "a parent", other: "someone else" };
@@ -369,6 +370,7 @@ function Inbox() {
             ["Turn-ons", s(p.turn_ons)],
             ["Turn-offs", s(p.turn_offs)],
             ["Missing before", s(p.missed_before)],
+            ["Just for Liora", s(p.for_liora)],
             ["Looks matter", typeof p.looks_importance === "number" ? `${p.looks_importance} / 10` : null],
             ["Hair type", Array.isArray(p.pref_hair) ? HAIR.filter((h) => (p.pref_hair as string[]).includes(h.key)).map((h) => h.label).join(", ") || null : null],
             ["Looking for", s(p.looking_for)],

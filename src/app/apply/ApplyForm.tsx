@@ -57,7 +57,7 @@ type Answers = {
   pref_anywhere: boolean;
 } & Pick<Person, "occupation" | "education" | "career_history" | "hobbies" | "hobbies_more" | "traits" | "languages" | "origins" | "can_relocate" | "hair" | "looks_importance" | "pref_hair" | "pref_traits"
   | "pref_height_min" | "pref_languages" | "turn_ons" | "turn_offs" | "missed_before"
-  | "birthplace" | "nationality" | "kids" | "wants_kids" | "smokes">;
+  | "birthplace" | "nationality" | "kids" | "wants_kids" | "smokes" | "for_liora">;
 
 const EMPTY: Answers = {
   first_name: "",
@@ -112,6 +112,7 @@ const EMPTY: Answers = {
   kids: null,
   wants_kids: null,
   smokes: null,
+  for_liora: null,
 };
 
 function Page({ children }: { children: ReactNode }) {
@@ -234,6 +235,7 @@ export function ApplyForm() {
         turn_ons: a.turn_ons?.trim() || null,
         turn_offs: a.turn_offs?.trim() || null,
         missed_before: a.missed_before?.trim() || null,
+        for_liora: a.for_liora?.trim() || null,
         pref_height_min: a.pref_height_min != null && a.pref_height_min >= 120 && a.pref_height_min <= 220 ? Math.round(a.pref_height_min) : null,
         pref_languages: a.pref_languages?.length ? a.pref_languages : null,
         traits: cleanTraits(a.traits),
@@ -523,6 +525,24 @@ export function ApplyForm() {
           </Field>
         </Section>
 
+        <Section title="Just for Liora">
+          <p className="text-sm leading-relaxed">
+            Anything important you&apos;d like Liora to know, about yourself or what you&apos;re looking for, that you
+            don&apos;t want on the profile she shows to a match. Be as open and honest as you like.
+          </p>
+          <p className="-mt-3 text-xs font-semibold text-blush">Only Liora reads this. It is never shared with a match.</p>
+          <Field label="Your message to Liora">
+            <textarea
+              id="for_liora"
+              rows={6}
+              className="field"
+              maxLength={3000}
+              placeholder="e.g. something about your past, your family, or what really matters to you"
+              {...text("for_liora")}
+            />
+          </Field>
+        </Section>
+
         <Section title={`${isUpdate ? "New photos" : "Photos"}${photos.length ? ` (${photos.length})` : ""}`}>
           {isUpdate && <p className="text-sm text-cream-muted">Liora keeps the photos she already has. Add new ones here if you like.</p>}
           {photos.length > 0 && (
@@ -586,7 +606,8 @@ export function ApplyForm() {
               I agree that Liora may keep these details, including religious details and photos, to help find a match.
               When she suggests {byWho && byWho !== "single" ? "the single" : "you"} to a possible match, that person may see
               the photos, age, height, where {byWho && byWho !== "single" ? "they were" : "you were"} born, nationality, origins,
-              religious background and work situation. Contact details are only passed on once
+              religious background and work situation, along with the &ldquo;about&rdquo; answers. Anything written under
+              &ldquo;Just for Liora&rdquo; is never shared with a match. Contact details are only passed on once
               both sides are happy to go ahead.
               {byWho && byWho !== "single" ? " The single knows about this form and is happy for it to be sent." : ""} You can ask
               Liora to delete these details at any time. *

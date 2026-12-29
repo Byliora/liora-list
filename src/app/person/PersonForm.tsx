@@ -104,6 +104,7 @@ const EMPTY: Draft = {
   description: null,
   looking_for: null,
   private_notes: null,
+  for_liora: null,
   photo_path: null,
   photo_paths: null,
   edit_token: null,
@@ -316,6 +317,7 @@ export function PersonForm() {
         turn_ons: draft.turn_ons?.trim() || null,
         turn_offs: draft.turn_offs?.trim() || null,
         missed_before: draft.missed_before?.trim() || null,
+        for_liora: draft.for_liora?.trim() || null,
         pref_height_min: draft.pref_height_min != null && draft.pref_height_min >= 120 && draft.pref_height_min <= 220 ? Math.round(draft.pref_height_min) : null,
         pref_languages: draft.pref_languages?.length ? draft.pref_languages : null,
         traits: cleanTraits(draft.traits),
@@ -865,8 +867,11 @@ export function PersonForm() {
           </span>
         </Section>
 
-        <Section title="Private notes">
-          <Field label="Only you ever see these" hint="Never shared with anyone.">
+        <Section title="Private notes" open={!!draft.for_liora}>
+          <Field label="Just for you: what they told you" hint="From their form, in their own words. Never shared with a match.">
+            <textarea id="for_liora" rows={5} className="field" {...text("for_liora")} />
+          </Field>
+          <Field label="Your own notes" hint="Only you ever see these. Never shared with anyone.">
             <textarea id="private_notes" rows={5} className="field" {...text("private_notes")} />
           </Field>
         </Section>
