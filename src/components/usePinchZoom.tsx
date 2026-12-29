@@ -132,7 +132,7 @@ export function usePinchZoom({
 /** A single photo (e.g. a list thumbnail) that can be pinched to enlarge. */
 export function PinchImg({ src, className = "" }: { src: string; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
-  const { overlay, zooming, justPinched } = usePinchZoom({ ref: box, enabled: !!src, getUrl: () => src });
+  const { overlay, zooming, justPinched } = usePinchZoom({ ref: box, enabled: !!src, getUrl: () => src, imgClassName: "rounded-2xl" });
   return (
     <span
       ref={box}
