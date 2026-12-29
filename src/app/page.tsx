@@ -10,6 +10,7 @@ import { StatsPanel } from "@/components/StatsPanel";
 import { useSettings } from "@/lib/settings";
 import { ZodiacBadge } from "@/components/ZodiacBadge";
 import { PhotoCarousel } from "@/components/PhotoCarousel";
+import { PinchImg } from "@/components/usePinchZoom";
 import { db } from "@/lib/supabase";
 import { AgeRange, ChipPicker, DualRange } from "@/components/FormBits";
 import {
@@ -648,11 +649,9 @@ function PeopleList() {
                         className={`card flex items-center gap-3 p-3 active:opacity-80 ${muted ? "muted-card" : ""}`}
                       >
                         {photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <PinchImg
                             src={photo}
-                            alt=""
-                            className="h-20 w-20 shrink-0 rounded-2xl object-cover"
+                            className="h-20 w-20 rounded-2xl"
                           />
                         ) : (
                           <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-cream text-xl font-bold text-wine">
