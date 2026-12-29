@@ -502,7 +502,7 @@ export function PersonForm() {
             </Field>
           </div>
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm text-cream-muted">Gender *</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Gender *</legend>
             <div className="grid grid-cols-2 gap-2">
               {(["female", "male"] as const).map((g) => (
                 <button
@@ -547,7 +547,7 @@ export function PersonForm() {
           </button>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Age</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Age</legend>
             <div className="grid grid-cols-3 gap-2 text-sm">
               {(
                 [
@@ -592,7 +592,7 @@ export function PersonForm() {
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Height</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Height</legend>
             <div className="grid grid-cols-3 gap-2">
               <input id="height_cm" type="number" inputMode="numeric" placeholder="cm" className="field" value={draft.height_cm ?? ""} onChange={(e) => set("height_cm", num(e.target.value))} aria-label="Height in cm" />
               <input
@@ -670,7 +670,7 @@ export function PersonForm() {
           />
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Jewish community (tick all that apply)</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Jewish community (tick all that apply)</legend>
             <div className="grid grid-cols-2 gap-2">
               {COMMUNITIES.map((c) => {
                 const on = draft.community?.includes(c.key) ?? false;
@@ -801,7 +801,7 @@ export function PersonForm() {
           />
           <LookingExtras v={draft} set={set} />
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Location</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Location</legend>
             <button
               type="button"
               aria-pressed={draft.pref_anywhere}

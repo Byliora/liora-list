@@ -101,7 +101,7 @@ body {
   }
   .field[type="date"][data-empty="true"] { color: color-mix(in srgb, var(--cream-muted) 55%, transparent); }
   .field[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.9) sepia(0.2); opacity: 0.8; cursor: pointer; }
-  .field::placeholder { color: color-mix(in srgb, var(--cream-muted) 70%, transparent); }
+  .field::placeholder { color: color-mix(in srgb, var(--cream-muted) 45%, transparent); font-size: 14px; font-style: italic; }
   .field:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible {
     outline: 3px solid var(--blush);
     outline-offset: 2px;

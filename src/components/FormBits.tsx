@@ -12,17 +12,17 @@ export function Section({ title, open, children }: { title: string; open?: boole
         {title}
         <span aria-hidden="true" className="text-cream-muted transition group-open:rotate-180">⌄</span>
       </summary>
-      <div className="flex flex-col gap-3 px-4 pb-4">{children}</div>
+      <div className="flex flex-col gap-6 px-4 pb-5 pt-1">{children}</div>
     </details>
   );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm text-cream-muted">{label}</span>
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-cream">{label}</span>
       {children}
-      {hint && <span className="text-sm text-cream-muted">{hint}</span>}
+      {hint && <span className="-mt-0.5 text-xs leading-snug text-cream-muted/70">{hint}</span>}
     </label>
   );
 }
@@ -168,7 +168,7 @@ export function DualRange({
           {clearLabel}
         </button>
       ) : (
-        <span className="text-sm text-cream-muted">{hint}</span>
+        <span className="text-xs leading-snug text-cream-muted/70">{hint}</span>
       )}
     </div>
   );
@@ -393,7 +393,7 @@ export function LanguagesPicker({
   const has = (n: string) => rows.some((r) => r.name.trim().toLowerCase() === n.toLowerCase());
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       {rows.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {rows.map((r, i) => (
@@ -458,7 +458,7 @@ export function PickList({
   const update = (next: string[]) => onChange(next.length ? next : null);
   return (
     <fieldset className="flex flex-col gap-2" id={id}>
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       {chosen.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {chosen.map((c) => (
@@ -474,7 +474,7 @@ export function PickList({
       {chosen.length < max && (
         <AddSelect id={`${id}_add`} label={addLabel} options={options.filter((o) => !has(o))} allowOther={allowOther} onAdd={(v) => !has(v) && update([...chosen, v])} />
       )}
-      {hint && <span className="text-sm text-cream-muted">{hint}</span>}
+      {hint && <span className="text-xs leading-snug text-cream-muted/70">{hint}</span>}
     </fieldset>
   );
 }
@@ -512,8 +512,8 @@ export function RankedPicker({
   const full = chosen.length >= max;
   return (
     <fieldset className="flex flex-col gap-2" id={id}>
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
-      {hint && <span className="-mt-1 text-sm italic text-blush">{hint}</span>}
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
+      {hint && <span className="-mt-1 text-xs italic text-blush/90">{hint}</span>}
       {chosen.length > 0 && (
         <ol className="flex flex-col gap-1.5" aria-label={`${legend}, in order`}>
           {chosen.map((t, i) => (
@@ -539,7 +539,7 @@ export function RankedPicker({
         </ol>
       )}
       {full ? (
-        <span className="text-sm text-cream-muted">All {max} chosen. Remove one to pick another.</span>
+        <span className="text-xs text-cream-muted/70">All {max} chosen. Remove one to pick another.</span>
       ) : (
         <AddSelect
           id={`${id}_add`}
@@ -566,7 +566,7 @@ export function Choice<T extends string | boolean | number>({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
           <button
@@ -599,7 +599,7 @@ export function KidsPicker({ value, onChange, you = false }: { value: number | n
       />
       {value != null && value > 0 && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-cream-muted">How many?</legend>
+          <legend className="mb-1 text-sm font-semibold text-cream">How many?</legend>
           <div className="grid grid-cols-6 gap-2">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button
@@ -625,7 +625,7 @@ export function MinHeight({ value, onChange, label }: { value: number | null; on
   const ft = value ? cmToFtIn(value) : null;
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{label}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{label}</legend>
       <div className="grid grid-cols-3 gap-2">
         <input
           id="pref_height_min"
@@ -661,7 +661,7 @@ export function MinHeight({ value, onChange, label }: { value: number | null; on
           aria-label="Minimum height inches"
         />
       </div>
-      <span className="text-sm text-cream-muted">{ft ? `${value} cm = ${ft.ft}ft ${ft.inch}in` : "Leave empty for no minimum."}</span>
+      <span className="text-xs leading-snug text-cream-muted/70">{ft ? `${value} cm = ${ft.ft}ft ${ft.inch}in` : "Leave empty for no minimum."}</span>
     </fieldset>
   );
 }
@@ -677,7 +677,7 @@ export function RelocatePicker({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       <div className="grid grid-cols-3 gap-2">
         {(Object.keys(RELOCATE_LABELS) as ("yes" | "maybe" | "no")[]).map((k) => (
           <button
@@ -706,7 +706,7 @@ export function HairPicker({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {HAIR.map((h) => (
           <button
@@ -740,7 +740,7 @@ export function ChipPicker<T extends string | number>({
   const chosen = value ?? [];
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-cream-muted">{legend}</legend>
+      <legend className="mb-1 text-sm font-semibold text-cream">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = chosen.includes(o.value);
@@ -762,7 +762,7 @@ export function ChipPicker<T extends string | number>({
           );
         })}
       </div>
-      <span className="text-sm text-cream-muted">{hint ?? (chosen.length ? "" : "Nothing ticked = no preference.")}</span>
+      <span className="text-xs leading-snug text-cream-muted/70">{hint ?? (chosen.length ? "" : "Nothing ticked = no preference.")}</span>
     </fieldset>
   );
 }

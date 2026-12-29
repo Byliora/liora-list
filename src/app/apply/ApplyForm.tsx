@@ -342,7 +342,7 @@ export function ApplyForm() {
             </Field>
           </div>
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm text-cream-muted">Gender *</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Gender *</legend>
             <div className="grid grid-cols-2 gap-2">
               {(["female", "male"] as const).map((g) => (
                 <button
@@ -358,7 +358,7 @@ export function ApplyForm() {
             </div>
           </fieldset>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Age</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Age</legend>
             <div className="grid grid-cols-2 gap-2 text-sm">
               {([false, true] as const).map((y) => (
                 <button
@@ -380,7 +380,7 @@ export function ApplyForm() {
             {age && <span className="text-sm text-cream-muted">Age {age}</span>}
           </fieldset>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Height</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Height</legend>
             <div className="grid grid-cols-3 gap-2">
               <input id="height_cm" type="number" inputMode="numeric" placeholder="cm" className="field" aria-label="Height in cm" value={a.height_cm ?? ""} onChange={(e) => set("height_cm", num(e.target.value))} />
               <input id="height_ft" type="number" inputMode="numeric" placeholder="ft" className="field" aria-label="Height feet" value={ft?.ft ?? ""} onChange={(e) => { const f = Number(e.target.value || 0); set("height_cm", f ? ftInToCm(f, ft?.inch ?? 0) : null); }} />
@@ -498,7 +498,7 @@ export function ApplyForm() {
           />
           <LookingExtras v={a} set={set} you />
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-cream-muted">Where they could live</legend>
+            <legend className="mb-1 text-sm font-semibold text-cream">Where they could live</legend>
             <button
               type="button"
               aria-pressed={a.pref_anywhere}
