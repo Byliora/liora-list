@@ -1,4 +1,4 @@
-import { ageOf, hairText, type Person } from "./people";
+import { ageOf, hairText, zodiacOf, type Person } from "./people";
 
 /** Everything the compatibility check reads. */
 export type CompatFields = Pick<
@@ -57,7 +57,41 @@ const WEIGHTS: Record<string, number> = {
   personality: 8,
   type: 8,
   common: 7,
+  stars: 5,
 };
+
+/** Liora's star sign pairings. Any pair not listed (including the same sign) is neutral. */
+const STARS: Record<string, { best: string[]; good: string[]; hard: string[] }> = {
+  Aries: { best: ["Leo", "Sagittarius"], good: ["Gemini", "Aquarius"], hard: ["Cancer", "Capricorn"] },
+  Taurus: { best: ["Virgo", "Capricorn"], good: ["Cancer", "Pisces"], hard: ["Leo", "Aquarius"] },
+  Gemini: { best: ["Libra", "Aquarius"], good: ["Aries", "Leo"], hard: ["Virgo", "Pisces"] },
+  Cancer: { best: ["Scorpio", "Pisces"], good: ["Taurus", "Virgo"], hard: ["Aries", "Libra"] },
+  Leo: { best: ["Aries", "Sagittarius"], good: ["Gemini", "Libra"], hard: ["Taurus", "Scorpio"] },
+  Virgo: { best: ["Taurus", "Capricorn"], good: ["Cancer", "Scorpio"], hard: ["Gemini", "Sagittarius"] },
+  Libra: { best: ["Gemini", "Aquarius"], good: ["Leo", "Sagittarius"], hard: ["Cancer", "Capricorn"] },
+  Scorpio: { best: ["Cancer", "Pisces"], good: ["Virgo", "Capricorn"], hard: ["Leo", "Aquarius"] },
+  Sagittarius: { best: ["Aries", "Leo"], good: ["Libra", "Aquarius"], hard: ["Virgo", "Pisces"] },
+  Capricorn: { best: ["Taurus", "Virgo"], good: ["Scorpio", "Pisces"], hard: ["Aries", "Libra"] },
+  Aquarius: { best: ["Gemini", "Libra"], good: ["Aries", "Sagittarius"], hard: ["Taurus", "Scorpio"] },
+  Pisces: { best: ["Cancer", "Scorpio"], good: ["Taurus", "Capricorn"], hard: ["Gemini", "Sagittarius"] },
+};
+
+/** Star sign fit; needs both full dates of birth. */
+export function stars(a: CompatFields, b: CompatFields): { score: number | null; note: string } {
+  const sa = zodiacOf(a.date_of_birth);
+  const sb = zodiacOf(b.date_of_birth);
+  if (!sa || !sb) return { score: null, note: "Needs both full dates of birth" };
+  const pair = `${sa.symbol} ${sa.name} and ${sb.symbol} ${sb.name}`;
+  const fit = (x: string, y: string) => {
+    const t = STARS[x];
+    return t.best.includes(y) ? "best" : t.good.includes(y) ? "good" : t.hard.includes(y) ? "hard" : null;
+  };
+  const f = fit(sa.name, sb.name) ?? fit(sb.name, sa.name);
+  if (f === "best") return { score: 1, note: `${pair}: best match` };
+  if (f === "good") return { score: 0.75, note: `${pair}: compatible` };
+  if (f === "hard") return { score: 0.2, note: `${pair}: challenging` };
+  return { score: 0.5, note: `${pair}: neutral` };
+}
 
 const avg = (xs: (number | null)[]) => {
   const k = xs.filter((x): x is number => x != null);
@@ -313,6 +347,7 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
   const t = typeScore(a, b);
   const fam = family(a, b);
   const pers = personality(a, b);
+  const st = stars(a, b);
   const parts: Part[] = [
     {
       key: "age",
@@ -341,6 +376,7 @@ export function compatibility(a: CompatFields, b: CompatFields, today = new Date
     { key: "personality", label: "Personality", score: pers.score, note: pers.note },
     { key: "type", label: "Jewish community", score: t, note: t == null ? "Need both communities" : t >= 1 ? "A good fit" : t > 0.5 ? "Different, may be fine" : "Not what they asked for" },
     { key: "common", label: "In common", score: cm.score, note: cm.note },
+    { key: "stars", label: "Star signs", score: st.score, note: st.note },
   ];
   let sum = 0;
   let weight = 0;

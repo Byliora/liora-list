@@ -65,4 +65,13 @@ assert.equal(part({ ...her, height_cm: 180 }, him, "looks").score, 0.2);
 assert.equal(part({ ...her, height_cm: 177 }, him, "looks").score, 0.6);
 // One level missing but it fits a wish: say so, not "Need both levels"
 assert.match(part({ ...her, kosher_level: 4 }, { ...him, pref_kosher: [4] }, "kosher").note, /Fits what they're looking for · add Sam's level/);
+// Star signs (Liora's table); both need a full date of birth
+const sign = (d1, d2) => part(P({ first_name: "A", gender: "female", date_of_birth: d1 }), P({ first_name: "B", gender: "male", date_of_birth: d2 }), "stars");
+assert.equal(sign("1999-04-01", "1997-08-01").score, 1); // Aries & Leo
+assert.match(sign("1999-04-01", "1997-08-01").note, /best match/);
+assert.equal(sign("1999-05-02", "1997-09-01").score, 1); // Taurus & Virgo
+assert.equal(sign("1999-04-01", "1997-06-01").score, 0.75); // Aries & Gemini
+assert.equal(sign("1999-04-01", "1997-07-01").score, 0.2); // Aries & Cancer
+assert.equal(sign("1999-04-01", "1997-04-05").score, 0.5); // both Aries: neutral
+assert.equal(part(P({ first_name: "A", gender: "female", birth_year: 1999 }), P({ first_name: "B", gender: "male", date_of_birth: "1997-08-01" }), "stars").score, null);
 console.log("compatibility checks passed");
